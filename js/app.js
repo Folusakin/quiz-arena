@@ -2,6 +2,8 @@ import { firebaseConfig } from './config.js'
 import { HostEngine } from './host.js'
 import * as L from './logic.js'
 import { img, categoryArt, MODE_ART, avatar, sparkle, preloadArt } from './art.js'
+import { sfx, unlock as unlockAudio, isMuted, toggleMute } from './sfx.js'
+import * as confetti from './confetti.js'
 
 const $app = document.getElementById('app')
 const MODES = {
@@ -114,6 +116,7 @@ async function joinRoom(code) {
     state.room = room
     syncEngine()
     render()
+    effects()
   })
 }
 
@@ -155,6 +158,7 @@ async function submitAnswer(choice) {
   if (g.answers?.['q' + g.qIndex]?.[uid()]) return
   const ms = Math.max(0, Math.min(L.QUESTION_MS, state.db.now() - g.startedAt))
   state.pending = { q: `${g.round}:${g.qIndex}`, c: choice }
+  sfx.lock()
   render()
   try { await state.db.set(path, { c: choice, ms }) } catch (e) { console.error(e) }
 }
@@ -204,6 +208,7 @@ function renderHome() {
         <button class="btn" data-act="join">Join</button>
       </div>`}
     </div>`
+  $app.insertAdjacentHTML('beforeend', cabinetHtml())
   document.getElementById('name').focus()
 }
 
@@ -359,9 +364,11 @@ function renderQuestion(g, inGame) {
   if (revealing && inGame && g.reveal.results?.[uid()] !== undefined) {
     const ok = g.reveal.results[uid()]
     const justOut = out === g.qIndex + 1
+    const seed = `${g.gameId}${g.round}${g.qIndex}${uid()}`
+    const streak = L.streaks(g.log).current[uid()] || 0
     status = ok
-      ? `<div class="status good">${sparkle('pop s1')}${sparkle('pop s2')}${sparkle('pop s3')}Correct! <span class="time">${secs(answers[uid()]?.ms ?? 0)}</span></div>`
-      : `<div class="status bad">${cry}<span>${mine ? 'Wrong answer' : 'Time\u2019s up'}${justOut ? ' \u2014 you\u2019re out!' : ''}</span></div>`
+      ? `<div class="status good">${sparkle('pop s1')}${sparkle('pop s2')}${sparkle('pop s3')}${streak >= 3 ? `\ud83d\udd25 ${streak} in a row!` : pickLine(HYPE_RIGHT, seed)} <span class="time">${secs(answers[uid()]?.ms ?? 0)}</span></div>`
+      : `<div class="status bad">${cry}<span>${mine ? pickLine(HYPE_WRONG, seed) : 'Time\u2019s up!'}${justOut ? ' You\u2019re out!' : ''}</span></div>`
   } else if (out) {
     status = `<div class="status bad">${cry}<span>You were knocked out on question ${out}. Watch the rest!</span></div>`
   } else if (mine && !revealing) {
@@ -379,9 +386,18 @@ function renderQuestion(g, inGame) {
       <h2 class="question">${esc(q.text)}</h2>
       <div class="options">${options}</div>
       ${status}
+      ${revealing ? fastestLine(g) : ''}
     </div>
     ${g.mode === 'royale' ? royaleBoard(g, answers) : duelPanel(g, answers, inGame)}`
 }
+
+function fastestLine(g) {
+  const f = L.fastestCorrect(g.log?.[`r${g.round}q${g.qIndex}`])
+  if (!f) return `<div class="fastest">\ud83d\ude31 Nobody got this one!</div>`
+  return `<div class="fastest">\u26a1 Fastest: ${avatar(f.id, nameOf(f.id), 'sm')}<b>${esc(f.id === uid() ? 'You' : nameOf(f.id))}</b> <span>${secs(f.ms)}</span></div>`
+}
+
+const flame = (g, id) => { const n = L.streaks(g.log).current[id] || 0; return n >= 2 ? `<span class="flame" title="${n} in a row">\ud83d\udd25${n}</span>` : '' }
 
 function duelPanel(g, answers, inGame) {
   const revealing = g.status === 'reveal'
@@ -392,7 +408,7 @@ function duelPanel(g, answers, inGame) {
     return `<div class="duel-side">
       ${avatar(id, nameOf(id), 'lg')}
       <div class="duel-name">${esc(label)}</div>
-      <div class="duel-score">${st.correct}</div>
+      <div class="duel-score">${st.correct}${flame(g, id)}</div>
       <div class="muted small">${revealing ? secs(st.ms) : done ? 'answered \u2713' : 'thinking\u2026'}</div>
     </div>`
   }
@@ -418,7 +434,7 @@ function royaleBoard(g, answers) {
       <ol class="board">${ranked.map((r, i) => `
         <li class="${r.id === uid() ? 'me' : ''} ${r.outAt ? 'out' : ''}">
           <span class="rank">${i + 1}</span><span class="who">${avatar(r.id, nameOf(r.id), 'sm')}${esc(nameOf(r.id))}${r.outAt ? ' <span class="tag dim">out</span>' : ''}</span>
-          <span class="pts">${r.correct}</span><span class="muted small">${secs(r.ms)}</span>
+          <span class="pts">${flame(g, r.id)}${r.correct}</span><span class="muted small">${secs(r.ms)}</span>
         </li>`).join('')}</ol>
     </div>`
 }
@@ -471,11 +487,12 @@ function renderRoundEnd(g) {
 function renderFinished(g) {
   if (g.mode === 'royale') {
     const ranked = L.rankRoyale(Object.keys(g.roster), g.stats || {}, g.eliminated || {})
-    return `${podium(ranked.map(r => r.id))}${royaleBoard({ ...g, status: 'finished' }, {})}`
+    return `${podium(ranked.map(r => r.id))}${trophyCase(g)}${royaleBoard({ ...g, status: 'finished' }, {})}`
   }
   const results = g.history?.['r' + g.round] || []
   const ranked = L.rankStandings(g.standings || {})
   return `${podium(ranked.map(r => r.id))}
+    ${trophyCase(g)}
     ${g.mode === 'duel' ? myResultCard(results) + `<div class="card"><h3>All matches</h3>${results.map(resultLine).join('')}</div>` : ''}
     <div class="card"><h3>${g.mode === 'tournament' ? 'Final standings' : 'Ranking'}</h3>${standingsTable(g)}</div>`
 }
@@ -497,15 +514,141 @@ function tickTimers() {
     el.classList.toggle('low', left < 10_000)
   }
   for (const el of document.querySelectorAll('[data-timer-text]')) {
-    el.textContent = Math.ceil(Math.max(0, +el.dataset.timerText - now) / 1000) + 's'
+    const left = Math.ceil(Math.max(0, +el.dataset.timerText - now) / 1000)
+    el.textContent = left + 's'
+    el.classList.toggle('urgent', left <= 5)
+    const key = 't' + el.dataset.timerText + ':' + left
+    if (left >= 1 && left <= 5 && state.lastBeep !== key) { state.lastBeep = key; sfx.tick() }
   }
   for (const el of document.querySelectorAll('[data-countdown]')) {
     const left = Math.ceil(Math.max(0, +el.dataset.countdown - now) / 1000)
     el.textContent = left > 0 ? left : 'Go!'
+    const key = 'c' + el.dataset.countdown + ':' + left
+    if (left >= 1 && left <= 3 && state.lastBeep !== key) {
+      state.lastBeep = key
+      sfx.beep()
+      el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump')
+    }
   }
 }
 
+// ── Game feel: sounds, confetti, trophies ────────────────────
+
+const HYPE_RIGHT = ['Correct!', 'Big brain!', 'Nailed it!', 'Yesss!', 'Too easy!', 'Genius!', 'Sharp!']
+const HYPE_WRONG = ['Oof!', 'Not quite\u2026', 'So close!', 'Nope!', 'Next one!']
+const pickLine = (list, seed) => list[[...String(seed)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % list.length]
+
+function rankingIds(g) {
+  return g.mode === 'royale'
+    ? L.rankRoyale(Object.keys(g.roster || {}), g.stats || {}, g.eliminated || {}).map(r => r.id)
+    : L.rankStandings(g.standings || {}).map(r => r.id)
+}
+
+// Runs after every update; does something only when the game reaches a new phase.
+function effects() {
+  const g = state.room?.game
+  if (!g || !g.status || g.status === 'lobby') { state.phaseKey = null; return }
+  const key = `${g.gameId}:${g.status}:${g.round}:${g.qIndex}`
+  if (key === state.phaseKey) return
+  const first = state.phaseKey === undefined // page just loaded: don't replay old moments
+  state.phaseKey = key
+  const me = uid()
+  if (g.status === 'question') { if (!first) sfx.go(); return }
+  if (g.status === 'reveal' && g.reveal?.results?.[me] !== undefined && !first) {
+    if (g.reveal.results[me]) {
+      const streak = L.streaks(g.log).current[me] || 0
+      streak >= 3 ? sfx.streak() : sfx.correct()
+      requestAnimationFrame(() => confetti.burst(document.querySelector('.status.good'), streak >= 3 ? 70 : 36))
+    } else sfx.wrong()
+    return
+  }
+  if (g.status === 'roundEnd' && !first) {
+    const r = (g.history?.['r' + g.round] || []).find(x => x.a === me || x.b === me)
+    const won = r && (r.winner === 'bye' || r.winner === (r.a === me ? 'a' : 'b'))
+    if (won) { sfx.win(); confetti.burst(document.querySelector('.result'), 80) } else if (r) sfx.lose()
+    return
+  }
+  if (g.status === 'finished') {
+    const ranking = rankingIds(g)
+    const awards = L.computeAwards(g.log || {}, ranking)
+    saveToCabinet(g, awards)
+    if (first) return
+    ranking[0] === me ? sfx.win() : sfx.lose()
+    confetti.shower(ranking[0] === me ? 4000 : 2200)
+    awards.forEach((a, i) => setTimeout(() => {
+      sfx.trophy()
+      if (a.player === me) confetti.burst(document.querySelector(`[data-award="${a.id}"]`), 30)
+    }, 900 + i * 450))
+  }
+}
+
+// Each phone keeps the trophies its player has won, shown on the home screen.
+function readCabinet() {
+  try { return JSON.parse(localStorage.getItem('quiz-arena-cabinet')) || { games: {}, trophies: {}, played: 0 } }
+  catch { return { games: {}, trophies: {}, played: 0 } }
+}
+function saveToCabinet(g, awards) {
+  if (!g.gameId || !g.roster?.[uid()]) return
+  const cab = readCabinet()
+  if (cab.games[g.gameId]) return
+  const mine = awards.filter(a => a.player === uid())
+  cab.games[g.gameId] = mine.map(a => a.id)
+  cab.played = (cab.played || 0) + 1
+  for (const a of mine) {
+    const t = (cab.trophies[a.id] ||= { icon: a.icon, title: a.title, n: 0 })
+    t.n++
+  }
+  localStorage.setItem('quiz-arena-cabinet', JSON.stringify(cab))
+}
+
+function cabinetHtml() {
+  const cab = readCabinet()
+  const items = Object.values(cab.trophies || {}).sort((a, b) => b.n - a.n)
+  if (!cab.played) return ''
+  const total = items.reduce((n, t) => n + t.n, 0)
+  return `<div class="card cabinet">
+    <h3>Your trophy cabinet</h3>
+    <p class="muted small">${cab.played} game${cab.played === 1 ? '' : 's'} played \u00b7 ${total} troph${total === 1 ? 'y' : 'ies'} won</p>
+    ${items.length ? `<div class="shelf">${items.map(t => `<div class="shelf-item" title="${esc(t.title)}"><span class="shelf-icon">${t.icon}</span><span class="shelf-n">\u00d7${t.n}</span><span class="shelf-name">${esc(t.title)}</span></div>`).join('')}</div>`
+      : '<p class="small">No trophies yet. Your first one is out there!</p>'}
+  </div>`
+}
+
+const TROPHY_SVG = `<svg class="cup" viewBox="0 0 64 64" aria-hidden="true">
+  <defs><linearGradient id="gold" x1="0" x2="1"><stop offset="0" stop-color="#f7d77a"/><stop offset=".55" stop-color="#e8b84a"/><stop offset="1" stop-color="#b8862a"/></linearGradient></defs>
+  <path d="M19 12H9c0 9 5 14 11 15M45 12h10c0 9-5 14-11 15" fill="none" stroke="#b8862a" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M17 6h30v12c0 10-7 17-15 17S17 28 17 18z" fill="url(#gold)"/>
+  <path d="M23 10v8c0 5 3 9 6 11" fill="none" stroke="#fff6d8" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>
+  <rect x="29" y="34" width="6" height="9" fill="#c9962f"/><rect x="21" y="43" width="22" height="5" rx="2" fill="url(#gold)"/>
+  <rect x="17" y="48" width="30" height="10" rx="2.5" fill="#3a0a1c"/><rect x="24" y="51" width="16" height="4" rx="1" fill="#e8b84a" opacity=".8"/>
+</svg>`
+
+function trophyCase(g) {
+  const awards = L.computeAwards(g.log || {}, rankingIds(g))
+  if (!awards.length) return ''
+  const animate = state.animatedGame !== g.gameId
+  state.animatedGame = g.gameId
+  const mineCount = awards.filter(a => a.player === uid()).length
+  return `<div class="card trophies ${animate ? 'animate' : ''}">
+    <h3>Trophies</h3>
+    ${g.roster?.[uid()] ? `<p class="muted small">${mineCount ? `You won ${mineCount} troph${mineCount === 1 ? 'y' : 'ies'}! They\u2019re saved in your cabinet.` : 'No trophies for you this time. Next game!'}</p>` : ''}
+    <div class="trophy-grid">${awards.map((a, i) => `
+      <div class="trophy ${a.id === 'champion' ? 'champ' : ''} ${a.player === uid() ? 'mine' : ''}" data-award="${a.id}" style="--i:${i}">
+        <div class="trophy-icon">${a.id === 'champion' ? TROPHY_SVG : `<span>${a.icon}</span>`}</div>
+        <div class="trophy-title">${esc(a.title)}</div>
+        <div class="trophy-who">${avatar(a.player, nameOf(a.player), 'sm')}<span>${esc(nameOf(a.player))}</span></div>
+        <div class="trophy-stat">${esc(a.stat)}</div>
+      </div>`).join('')}</div>
+  </div>`
+}
+
 // ── Events ───────────────────────────────────────────────────
+
+document.addEventListener('pointerdown', unlockAudio, { passive: true })
+const $mute = document.getElementById('mute')
+const paintMute = () => { $mute.textContent = isMuted() ? '\ud83d\udd07' : '\ud83d\udd0a'; $mute.setAttribute('aria-label', isMuted() ? 'Turn sound on' : 'Turn sound off') }
+$mute.addEventListener('click', () => { unlockAudio(); toggleMute(); paintMute(); sfx.lock() })
+paintMute()
 
 $app.addEventListener('click', async e => {
   const ans = e.target.closest('[data-answer]')

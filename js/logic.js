@@ -161,3 +161,101 @@ export function rankRoyale(ids, stats, eliminated = {}) {
       return compareStats(x, y)
     })
 }
+
+// ── Fun stats & trophies ─────────────────────────────────────
+// The host records every revealed question in game.log as
+//   { key, results: { [id]: { ok: boolean, ms: number|null, c: number|null } } }
+// (ms/c are null when the player didn't answer). Everything below is derived from that log.
+
+export const CLUTCH_MS = 25_000 // a correct answer in the last 5 seconds
+
+/** Log entries in play order. Keys look like "r1q0"; sort by round, then question. */
+export function orderedLog(log = {}) {
+  return Object.entries(log)
+    .map(([k, v]) => { const m = k.match(/^r(\d+)q(\d+)$/); return { r: +m[1], q: +m[2], ...v } })
+    .sort((a, b) => a.r - b.r || a.q - b.q)
+}
+
+/** Current run of correct answers for each player, plus their best run. */
+export function streaks(log = {}) {
+  const cur = {}
+  const best = {}
+  for (const entry of orderedLog(log)) {
+    for (const [id, r] of Object.entries(entry.results || {})) {
+      cur[id] = r.ok ? (cur[id] || 0) + 1 : 0
+      best[id] = Math.max(best[id] || 0, cur[id])
+    }
+  }
+  return { current: cur, best }
+}
+
+/** Fastest correct answer on one log entry: { id, ms } or null. */
+export function fastestCorrect(entry) {
+  let top = null
+  for (const [id, r] of Object.entries(entry?.results || {})) {
+    if (r.ok && r.ms != null && (!top || r.ms < top.ms)) top = { id, ms: r.ms }
+  }
+  return top
+}
+
+export function playerStats(log = {}) {
+  const s = {}
+  const get = id => (s[id] ||= { faced: 0, answered: 0, correct: 0, correctMs: 0, answeredMs: 0, timeouts: 0, clutch: 0, solo: 0, bestStreak: 0 })
+  for (const entry of orderedLog(log)) {
+    const rs = Object.entries(entry.results || {})
+    const nCorrect = rs.filter(([, r]) => r.ok).length
+    for (const [id, r] of rs) {
+      const p = get(id)
+      p.faced++
+      if (r.ms == null) p.timeouts++
+      else { p.answered++; p.answeredMs += r.ms }
+      if (r.ok) {
+        p.correct++
+        p.correctMs += r.ms
+        if (r.ms >= CLUTCH_MS) p.clutch++
+        if (nCorrect === 1 && rs.length >= 3) p.solo++
+      }
+    }
+  }
+  const { best } = streaks(log)
+  for (const [id, p] of Object.entries(s)) p.bestStreak = best[id] || 0
+  return s
+}
+
+/**
+ * Trophies for the end screen. `ranking` is the final ranking (array of ids, best first).
+ * Each award: { id: awardId, icon, title, player, stat }.
+ * Ties go to whoever ranked higher overall.
+ */
+export function computeAwards(log, ranking) {
+  const stats = playerStats(log)
+  const rankOf = id => { const i = ranking.indexOf(id); return i < 0 ? 1e9 : i }
+  const ids = ranking.filter(id => stats[id])
+  const sec = ms => (ms / 1000).toFixed(1) + 's'
+  const awards = []
+  if (ranking[0]) awards.push({ id: 'champion', icon: '\ud83c\udfc6', title: 'Champion', player: ranking[0], stat: 'Top of the leaderboard' })
+
+  // Pick the best player by `score` (higher is better) among those passing `ok`.
+  const pick = (ok, score) => {
+    const c = ids.filter(id => ok(stats[id]))
+    if (!c.length) return null
+    return c.sort((a, b) => score(stats[b]) - score(stats[a]) || rankOf(a) - rankOf(b))[0]
+  }
+  const add = (id, icon, title, player, stat) => { if (player) awards.push({ id, icon, title, player, stat: stat(stats[player]) }) }
+
+  const accuracy = p => p.correct / Math.max(1, p.faced)
+  const flawless = pick(p => p.faced >= 3 && p.correct === p.faced, p => p.correct)
+  if (flawless) add('flawless', '\ud83d\udc8e', 'Flawless', flawless, p => `${p.correct}/${p.faced} correct`)
+  else add('sharpshooter', '\ud83c\udfaf', 'Sharpshooter', pick(p => p.faced >= 3 && accuracy(p) >= 0.6, accuracy), p => `${Math.round(accuracy(p) * 100)}% correct`)
+  add('speed', '\u26a1', 'Speed Demon', pick(p => p.correct >= 2, p => -p.correctMs / p.correct), p => `${sec(p.correctMs / p.correct)} average when right`)
+  add('streak', '\ud83d\udd25', 'On Fire', pick(p => p.bestStreak >= 3, p => p.bestStreak), p => `${p.bestStreak} in a row`)
+  add('solo', '\ud83e\udd89', 'Lone Genius', pick(p => p.solo >= 1, p => p.solo), p => `Only one right ${p.solo === 1 ? 'once' : p.solo + ' times'}`)
+  add('clutch', '\u23f1\ufe0f', 'Clutch', pick(p => p.clutch >= 1, p => p.clutch), p => `${p.clutch} right in the last 5 seconds`)
+  if (ids.length >= 3) {
+    add('snail', '\ud83d\udc22', 'Slow & Steady', pick(p => p.answered >= 2, p => p.answeredMs / p.answered), p => `${sec(p.answeredMs / p.answered)} average answer`)
+    add('sleepy', '\ud83d\ude34', 'Sleepyhead', pick(p => p.timeouts >= 2, p => p.timeouts), p => `${p.timeouts} questions timed out`)
+    const last = ranking[ranking.length - 1]
+    if (last && last !== ranking[0]) awards.push({ id: 'spoon', icon: '\ud83e\udd44', title: 'Wooden Spoon', player: last, stat: 'There\u2019s always next game' })
+  }
+  return awards
+}

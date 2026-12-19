@@ -50,6 +50,7 @@ export class HostEngine {
     const standings = {}
     for (const id of Object.keys(roster)) standings[id] = L.emptyStanding()
     const game = {
+      gameId: this.db.now(), // lets each phone save this game's trophies exactly once
       status: 'starting',
       mode,
       settings,
@@ -142,8 +143,10 @@ export class HostEngine {
     const alive = this.aliveIds(g)
     const stats = { ...(g.stats || {}) }
     const results = {}
+    const logResults = {}
     for (const id of alive) {
       const s = L.scoreAnswer(answers[id], key)
+      logResults[id] = { ok: s.correct, ...(answers[id] ? { ms: s.ms, c: answers[id].c } : {}) }
       const prev = stats[id] || { correct: 0, ms: 0 }
       stats[id] = { correct: prev.correct + (s.correct ? 1 : 0), ms: prev.ms + s.ms }
       results[id] = s.correct
@@ -156,6 +159,7 @@ export class HostEngine {
     await this.db.update({
       [p('status')]: 'reveal',
       [p('reveal')]: { q: g.qIndex, key, results },
+      [p(`log/r${g.round}q${g.qIndex}`)]: { key, results: logResults },
       [p('stats')]: stats,
       [p('eliminated')]: eliminated,
       [p('revealUntil')]: this.db.now() + REVEAL_MS,

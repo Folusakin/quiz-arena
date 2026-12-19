@@ -111,3 +111,43 @@ test('rankRoyale: survivors first, later eliminations above earlier', () => {
   )
   assert.deepEqual(ranked.map(r => r.id), ['d', 'c', 'b', 'a'])
 })
+
+test('streaks and fastestCorrect read the log in play order', () => {
+  const log = {
+    r1q1: { key: 0, results: { a: { ok: true, ms: 3000 }, b: { ok: true, ms: 2000 } } },
+    r1q0: { key: 0, results: { a: { ok: true, ms: 1000 }, b: { ok: false, ms: 500 } } },
+    r2q0: { key: 0, results: { a: { ok: true, ms: 1000 }, b: { ok: true, ms: 9000 } } },
+  }
+  const s = L.streaks(log)
+  assert.deepEqual(s.current, { a: 3, b: 2 })
+  assert.deepEqual(s.best, { a: 3, b: 2 })
+  assert.deepEqual(L.fastestCorrect(log.r1q1), { id: 'b', ms: 2000 })
+  assert.equal(L.fastestCorrect({ results: { a: { ok: false, ms: 1 } } }), null)
+})
+
+test('computeAwards hands out trophies from the log', () => {
+  const R = (ok, ms) => ({ ok, ms, c: ms == null ? null : 0 })
+  const log = {}
+  // a: perfect and quick; b: slow, one clutch; c: times out a lot, one lone-genius answer
+  for (let q = 0; q < 4; q++) log[`r1q${q}`] = { key: 0, results: { a: R(true, 2000), b: R(true, 26000), c: R(false, null) } }
+  log.r1q4 = { key: 0, results: { a: R(false, 4000), b: R(false, 5000), c: R(true, 9000) } }
+  const awards = L.computeAwards(log, ['a', 'b', 'c'])
+  const by = Object.fromEntries(awards.map(x => [x.id, x.player]))
+  assert.equal(by.champion, 'a')
+  assert.equal(by.sharpshooter, 'a') // 4/5, not flawless
+  assert.equal(by.speed, 'a')
+  assert.equal(by.streak, 'a')
+  assert.equal(by.clutch, 'b')
+  assert.equal(by.solo, 'c')
+  assert.equal(by.sleepy, 'c')
+  assert.equal(by.snail, 'b')
+  assert.equal(by.spoon, 'c')
+})
+
+test('computeAwards: flawless replaces sharpshooter; small games skip the joke awards', () => {
+  const log = {}
+  for (let q = 0; q < 3; q++) log[`r1q${q}`] = { key: 0, results: { a: { ok: true, ms: 1000 }, b: { ok: false, ms: 2000 } } }
+  const ids = L.computeAwards(log, ['a', 'b']).map(x => x.id)
+  assert.ok(ids.includes('flawless') && !ids.includes('sharpshooter'))
+  assert.ok(!ids.includes('spoon') && !ids.includes('snail'))
+})
