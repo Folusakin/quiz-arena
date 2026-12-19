@@ -102,3 +102,11 @@ site publicly, credit the artists or ask their permission, or replace those file
 names and nothing else needs to change).
 
 Fonts: Shrikhand and DM Sans (SIL Open Font License), self-hosted in `assets/fonts/`.
+
+## Deploying updates
+
+The site is served by GitHub Pages from `main` (https://folusakin.github.io/quiz-arena/); a push goes live in about a minute.
+Browsers may keep old copies of files for up to 10 minutes, so after changing any CSS or JS, run
+`npm run bump` before committing. It raises the `?v=` version tags in `index.html` (on the stylesheet
+and in the import map), and phones then fetch the new files straight away. If you add a new JS module,
+add it to the import map in `index.html` as well.

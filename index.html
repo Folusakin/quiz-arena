@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#3a0a1c">
   <title>Quiz Arena</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path fill='%23e8b84a' d='M50 0C53 37 63 47 100 50C63 53 53 63 50 100C47 63 37 53 0 50C37 47 47 37 50 0Z'/></svg>">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
   <header class="site-head">
@@ -16,6 +16,19 @@
   <main id="app" aria-live="polite">
     <div class="card center muted">Connecting…</div>
   </main>
-  <script type="module" src="js/app.js"></script>
+  <!-- Version tags so phones fetch fresh files after an update (bump with: npm run bump) -->
+  <script type="importmap">
+  { "imports": {
+    "./js/app.js": "./js/app.js?v=3",
+    "./js/config.js": "./js/config.js?v=3",
+    "./js/host.js": "./js/host.js?v=3",
+    "./js/logic.js": "./js/logic.js?v=3",
+    "./js/art.js": "./js/art.js?v=3",
+    "./js/questions.js": "./js/questions.js?v=3",
+    "./js/backend/firebase.js": "./js/backend/firebase.js?v=3",
+    "./js/backend/local.js": "./js/backend/local.js?v=3"
+  } }
+  </script>
+  <script type="module">import './js/app.js'</script>
 </body>
 </html>

@@ -6,6 +6,7 @@
   "description": "Live multiplayer general-knowledge trivia: 1v1 duels, battle royale and tournaments.",
   "scripts": {
     "start": "npx --yes http-server -c-1 -p 8080 .",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "bump": "node scripts/bump.mjs"
   }
 }
