@@ -82,3 +82,23 @@ database.rules.json Firebase security rules
 
 Add lines to `js/questions.js`, with the correct answer first. The options are shuffled at game time.
 Then run `npm test`, which checks for duplicates and malformed entries.
+
+## Look and artwork
+
+The visual design comes from a mood board: burgundy and plum velvet, olive and moss green, amber tile,
+gold and hot pink, animal prints, cowrie shells, carved afro combs and four-pointed sparkles.
+The images are in `assets/img/`, and `js/art.js` maps each one to where it's used:
+
+- **Home:** a collage (salon, combs, leopard stars, pink-hair eye, cowries).
+- **Lobby:** the room code sits on a ticket over the leopard stars, and guests wait on the salon illustration.
+- **Mode cards:** pop-art faces for 1v1, DJ hands for Battle Royale, the crowned girl for Tournament.
+- **Question banners by category:** Science (swirl), Space (star-haired girl), Geography (gold croc),
+  Nature (animal waves), Human body (pink-hair eye), Maths (combs), History (cowries), Technology (DJ).
+- **Results:** the crowned girl for a win, the crying face for a loss, the salon for a bye. The champion card sits on the animal-waves print.
+- **Player avatars:** each player gets a texture swatch (leopard, zebra, velvet, tile and so on).
+
+Several illustrations are signed works by other artists, gathered from Pinterest. If you share the
+site publicly, credit the artists or ask their permission, or replace those files (keep the same file
+names and nothing else needs to change).
+
+Fonts: Shrikhand and DM Sans (SIL Open Font License), self-hosted in `assets/fonts/`.

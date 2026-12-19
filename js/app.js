@@ -1,6 +1,7 @@
 import { firebaseConfig } from './config.js'
 import { HostEngine } from './host.js'
 import * as L from './logic.js'
+import { img, categoryArt, MODE_ART, avatar, sparkle, preloadArt } from './art.js'
 
 const $app = document.getElementById('app')
 const MODES = {
@@ -78,6 +79,7 @@ async function boot() {
   if (code && myName()) joinRoom(code)
   else render()
   setInterval(tickTimers, 100)
+  preloadArt()
 }
 
 async function createRoom() {
@@ -178,9 +180,18 @@ function render() {
 function renderHome() {
   const code = codeFromUrl()
   $app.innerHTML = `
-    <div class="card hero">
-      <h1>Quiz Arena</h1>
-      <p class="muted">Live general-knowledge trivia with friends. 1v1 duels, battle royale and tournaments.</p>
+    <section class="collage" aria-hidden="true">
+      <img class="c-salon" src="${img('salon')}" alt="">
+      <img class="c-combs" src="${img('combs')}" alt="">
+      <img class="c-stars" src="${img('leopard-stars')}" alt="">
+      <img class="c-eye" src="${img('pink-eye')}" alt="">
+      <img class="c-cowries" src="${img('cowries')}" alt="">
+      <span class="c-leopard"></span>
+      ${sparkle('c-spark')}
+    </section>
+    <div class="card hero paper">
+      <h1>Quiz Arena ${sparkle('inline')}</h1>
+      <p class="ink-muted">Live general-knowledge trivia with friends. 1v1 duels, battle royale and tournaments.</p>
       ${state.error ? `<p class="error">${esc(state.error)}</p>` : ''}
       <label class="field">Your name
         <input id="name" maxlength="20" autocomplete="nickname" placeholder="e.g. Sam" value="${esc(myName())}">
@@ -200,7 +211,7 @@ function playersList() {
   const players = Object.entries(state.room.players || {}).sort((a, b) => (a[1].joinedAt || 0) - (b[1].joinedAt || 0))
   return players.map(([id, p]) => `
     <li class="${p.online === false ? 'offline' : ''}">
-      <span>${esc(p.name)}${id === uid() ? ' <span class="muted">(you)</span>' : ''}</span>
+      <span class="who">${avatar(id, p.name)}${esc(p.name)}${id === uid() ? ' <span class="muted">(you)</span>' : ''}</span>
       <span>${id === state.room.hostId ? '<span class="tag">host</span>' : ''}${p.online === false ? '<span class="tag dim">offline</span>' : ''}</span>
     </li>`).join('')
 }
@@ -215,14 +226,17 @@ function renderLobby() {
   if (!state.lobbyMounted) {
     state.lobbyMounted = true
     $app.innerHTML = `
-      <div class="card">
-        <div class="lobby-head">
-          <div><div class="muted small">Room code</div><div class="room-code">${esc(state.code)}</div></div>
-          <div class="row">
-            <button class="btn" data-act="copy">Copy invite link</button>
-            <button class="btn ghost" data-act="leave">Leave</button>
+      <div class="ticket-wrap" style="--art:url(${img('leopard-stars')})">
+        <div class="ticket">
+          <div class="ticket-label">Room code</div>
+          <div class="room-code">${esc(state.code)}</div>
+          <div class="row center-row">
+            <button class="btn primary" data-act="copy">Copy invite link</button>
+            <button class="btn ghost ink" data-act="leave">Leave</button>
           </div>
         </div>
+      </div>
+      <div class="card">
         <p class="error" id="lobby-error"></p>
         <h3>Players <span class="muted" id="player-count"></span></h3>
         <ul class="players" id="players"></ul>
@@ -239,7 +253,8 @@ function renderLobby() {
       controls.dataset.kind = want
       controls.innerHTML = want === 'host' ? hostSettingsHtml() : want === 'takeover'
         ? `<p>The host has disconnected.</p><button class="btn primary" data-act="takeover">Take over as host</button>`
-        : `<p class="waiting">Waiting for <b>${esc(nameOf(state.room.hostId))}</b> to start the game\u2026</p>`
+        : `<figure class="salon-wait"><img src="${img('salon')}" alt="Illustration of a hair salon">
+            <figcaption>Waiting for <b>${esc(nameOf(state.room.hostId))}</b> to start the game\u2026</figcaption></figure>`
     }
     if (want === 'host') {
       const start = document.getElementById('start')
@@ -257,8 +272,9 @@ function hostSettingsHtml() {
     <div class="modes">
       ${Object.entries(MODES).map(([k, m]) => `
         <label class="mode ${s.mode === k ? 'on' : ''}">
-          <input type="radio" name="mode" value="${k}" ${s.mode === k ? 'checked' : ''}>
-          <b>${m.name}</b><span class="muted small">${m.blurb}</span>
+          <img class="mode-art" src="${img(MODE_ART[k].src)}" style="object-position:${MODE_ART[k].pos}" alt="">
+          <span class="mode-text"><input type="radio" name="mode" value="${k}" ${s.mode === k ? 'checked' : ''}>
+          <b>${m.name}</b><span class="muted small">${m.blurb}</span></span>
         </label>`).join('')}
     </div>
     <label class="field inline">Questions ${s.mode === 'tournament' ? 'per round' : s.mode === 'duel' ? 'per match' : ''}
@@ -313,8 +329,8 @@ function renderCountdown(g, inGame) {
   }
   const title = g.mode === 'tournament' ? `Round ${g.round}` : 'Get ready'
   return `
-    <div class="card center">
-      <h2>${title}</h2>
+    <div class="card poster center" style="--art:url(${img(MODE_ART[g.mode].src)});--pos:${MODE_ART[g.mode].pos}">
+      <h2 class="display">${title}</h2>
       <p class="big-sub">${sub}</p>
       <div class="countdown" data-countdown="${g.startsAt}"></div>
     </div>`
@@ -322,6 +338,7 @@ function renderCountdown(g, inGame) {
 
 function renderQuestion(g, inGame) {
   const q = g.questions[g.qIndex]
+  const art = categoryArt(q.cat)
   const revealing = g.status === 'reveal' && g.reveal?.q === g.qIndex
   const answers = g.answers?.['q' + g.qIndex] || {}
   const mine = answers[uid()] ?? (state.pending?.q === `${g.round}:${g.qIndex}` ? state.pending : null)
@@ -329,7 +346,7 @@ function renderQuestion(g, inGame) {
   const canAnswer = inGame && !out && !mine && g.status === 'question'
 
   const options = q.options.map((opt, i) => {
-    const cls = ['opt']
+    const cls = ['opt', 'opt-' + i]
     if (mine?.c === i) cls.push('picked')
     if (revealing && g.reveal.key === i) cls.push('correct')
     else if (revealing && mine?.c === i) cls.push('wrong')
@@ -338,22 +355,26 @@ function renderQuestion(g, inGame) {
   }).join('')
 
   let status = ''
+  const cry = `<img class="status-face" src="${img('crying-face')}" alt="">`
   if (revealing && inGame && g.reveal.results?.[uid()] !== undefined) {
     const ok = g.reveal.results[uid()]
     const justOut = out === g.qIndex + 1
     status = ok
-      ? `<div class="status good">Correct! <span class="muted">${secs(answers[uid()]?.ms ?? 0)}</span></div>`
-      : `<div class="status bad">${mine ? 'Wrong answer' : 'Time\u2019s up'}${justOut ? ' \u2014 you\u2019re out!' : ''}</div>`
+      ? `<div class="status good">${sparkle('pop s1')}${sparkle('pop s2')}${sparkle('pop s3')}Correct! <span class="time">${secs(answers[uid()]?.ms ?? 0)}</span></div>`
+      : `<div class="status bad">${cry}<span>${mine ? 'Wrong answer' : 'Time\u2019s up'}${justOut ? ' \u2014 you\u2019re out!' : ''}</span></div>`
   } else if (out) {
-    status = `<div class="status bad">You were knocked out on question ${out}. Watch the rest!</div>`
+    status = `<div class="status bad">${cry}<span>You were knocked out on question ${out}. Watch the rest!</span></div>`
   } else if (mine && !revealing) {
     status = `<div class="status">Locked in. Waiting for the others\u2026</div>`
   }
 
   return `
-    <div class="card">
-      <div class="q-meta"><span class="tag">${esc(q.cat)}</span>
-        ${g.status === 'question' ? `<span class="timer-text" data-timer-text="${g.endsAt}"></span>` : ''}</div>
+    <div class="card qcard">
+      <div class="q-banner">
+        <img src="${img(art.src)}" style="object-position:${art.pos}" alt="">
+        <span class="tag cat">${esc(q.cat)}</span>
+        ${g.status === 'question' ? `<span class="timer-text" data-timer-text="${g.endsAt}"></span>` : ''}
+      </div>
       ${g.status === 'question' ? `<div class="timer"><div class="timer-fill" data-timer="${g.endsAt}"></div></div>` : '<div class="timer"></div>'}
       <h2 class="question">${esc(q.text)}</h2>
       <div class="options">${options}</div>
@@ -369,6 +390,7 @@ function duelPanel(g, answers, inGame) {
     const st = g.stats?.[id] || { correct: 0, ms: 0 }
     const done = !!answers[id]
     return `<div class="duel-side">
+      ${avatar(id, nameOf(id), 'lg')}
       <div class="duel-name">${esc(label)}</div>
       <div class="duel-score">${st.correct}</div>
       <div class="muted small">${revealing ? secs(st.ms) : done ? 'answered \u2713' : 'thinking\u2026'}</div>
@@ -395,7 +417,7 @@ function royaleBoard(g, answers) {
         <span class="muted small">${[g.settings.elimination ? `${alive.length} of ${ids.length} still in` : '', g.status === 'question' ? `${answered}/${alive.length} answered` : ''].filter(Boolean).join(' \u00b7 ')}</span></div>
       <ol class="board">${ranked.map((r, i) => `
         <li class="${r.id === uid() ? 'me' : ''} ${r.outAt ? 'out' : ''}">
-          <span class="rank">${i + 1}</span><span class="who">${esc(nameOf(r.id))}${r.outAt ? ' <span class="tag dim">out</span>' : ''}</span>
+          <span class="rank">${i + 1}</span><span class="who">${avatar(r.id, nameOf(r.id), 'sm')}${esc(nameOf(r.id))}${r.outAt ? ' <span class="tag dim">out</span>' : ''}</span>
           <span class="pts">${r.correct}</span><span class="muted small">${secs(r.ms)}</span>
         </li>`).join('')}</ol>
     </div>`
@@ -415,17 +437,18 @@ function resultLine(r) {
 function myResultCard(results) {
   const r = results.find(x => x.a === uid() || x.b === uid())
   if (!r) return ''
-  if (r.winner === 'bye') return `<div class="card center"><h2>Bye round \u2014 counts as a win</h2><p class="big-sub">${r.sa.correct} correct in ${secs(r.sa.ms)}</p></div>`
+  if (r.winner === 'bye') return `<div class="card result" style="--art:url(${img('salon')})"><div><h2 class="display">Bye round</h2><p>It counts as a win.</p><p class="big-sub">${r.sa.correct} correct in ${secs(r.sa.ms)}</p></div></div>`
   const meA = r.a === uid()
   const me = meA ? r.sa : r.sb
   const them = meA ? r.sb : r.sa
   const won = r.winner === (meA ? 'a' : 'b')
-  const verdict = r.winner === 'draw' ? 'It\u2019s a draw!' : won ? 'You won! \ud83c\udf89' : 'You lost'
+  const verdict = r.winner === 'draw' ? 'It\u2019s a draw!' : won ? 'You won!' : 'You lost'
+  const art = r.winner === 'draw' ? 'pop-faces' : won ? 'crowned-girl' : 'crying-face'
   const tie = me.correct === them.correct && r.winner !== 'draw' ? '<p class="muted small">Tied on correct answers, so it came down to speed.</p>' : ''
-  return `<div class="card center ${won ? 'glow' : ''}">
-    <h2>${verdict}</h2>
+  return `<div class="card result ${won ? 'glow' : ''}" style="--art:url(${img(art)})">
+    <div><h2 class="display">${verdict}${won ? sparkle('inline') : ''}</h2>
     <p class="big-sub">You <b>${me.correct}</b> \u2013 <b>${them.correct}</b> ${esc(nameOf(meA ? r.b : r.a))}</p>
-    <p class="muted">Your time ${secs(me.ms)} \u00b7 their time ${secs(them.ms)}</p>${tie}</div>`
+    <p class="muted">Your time ${secs(me.ms)} \u00b7 their time ${secs(them.ms)}</p>${tie}</div></div>`
 }
 
 function standingsTable(g) {
@@ -433,7 +456,7 @@ function standingsTable(g) {
   return `<table class="table">
     <thead><tr><th>#</th><th>Player</th><th>W\u2013D\u2013L</th><th>Points</th><th>Time</th></tr></thead>
     <tbody>${ranked.map((r, i) => `<tr class="${r.id === uid() ? 'me' : ''}">
-      <td>${i + 1}</td><td>${esc(nameOf(r.id))}</td><td>${r.wins}\u2013${r.draws}\u2013${r.losses}</td><td>${r.points}</td><td>${secs(r.ms)}</td></tr>`).join('')}
+      <td>${i + 1}</td><td class="who">${avatar(r.id, nameOf(r.id), 'sm')}${esc(nameOf(r.id))}</td><td>${r.wins}\u2013${r.draws}\u2013${r.losses}</td><td>${r.points}</td><td>${secs(r.ms)}</td></tr>`).join('')}
     </tbody></table>`
 }
 
@@ -458,9 +481,11 @@ function renderFinished(g) {
 }
 
 function podium(ids) {
-  const medal = ['\ud83e\udd47', '\ud83e\udd48', '\ud83e\udd49']
-  return `<div class="card center"><h2>\ud83c\udfc6 ${esc(nameOf(ids[0]))} wins!</h2>
-    <div class="podium">${ids.slice(0, 3).map((id, i) => `<div class="p${i + 1}"><div class="medal">${medal[i]}</div>${esc(nameOf(id))}</div>`).join('')}</div></div>`
+  const place = ['1st', '2nd', '3rd']
+  return `<div class="card champion" style="--art:url(${img('animal-waves')})">
+    <img class="crown-art" src="${img('crowned-girl')}" alt="">
+    <h2 class="display">${sparkle('inline')} ${esc(nameOf(ids[0]))} wins!</h2>
+    <div class="podium">${ids.slice(0, 3).map((id, i) => `<div class="p${i + 1}">${avatar(id, nameOf(id), i === 0 ? 'lg' : '')}<div class="place">${place[i]}</div><div class="pname">${esc(nameOf(id))}</div></div>`).join('')}</div></div>`
 }
 
 function tickTimers() {
