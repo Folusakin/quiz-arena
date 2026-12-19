@@ -1,0 +1,38 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": "auth != null",
+        "hostId": {
+          ".write": "auth != null && newData.val() === auth.uid && (!data.exists() || data.val() === auth.uid || root.child('rooms/' + $room + '/players/' + data.val() + '/online').val() === false)"
+        },
+        "createdAt": {
+          ".write": "auth != null && !data.exists()"
+        },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && (auth.uid === $uid || root.child('rooms/' + $room + '/hostId').val() === auth.uid)",
+            "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20" }
+          }
+        },
+        "game": {
+          ".write": "auth != null && root.child('rooms/' + $room + '/hostId').val() === auth.uid",
+          "answers": {
+            "$q": {
+              "$uid": {
+                ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('rooms/' + $room + '/game/status').val() === 'question' && $q === 'q' + root.child('rooms/' + $room + '/game/qIndex').val() && root.child('rooms/' + $room + '/game/roster/' + auth.uid).exists()",
+                ".validate": "newData.hasChildren(['c', 'ms']) && newData.child('c').isNumber() && newData.child('ms').isNumber()"
+              }
+            }
+          }
+        }
+      }
+    },
+    "secrets": {
+      "$room": {
+        ".read": "auth != null && root.child('rooms/' + $room + '/hostId').val() === auth.uid",
+        ".write": "auth != null && root.child('rooms/' + $room + '/hostId').val() === auth.uid"
+      }
+    }
+  }
+}

@@ -1,0 +1,113 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import * as L from '../js/logic.js'
+import { QUESTIONS } from '../js/questions.js'
+
+// Small seeded RNG so tests are repeatable.
+function rng(seed = 42) {
+  return () => ((seed = (seed * 1664525 + 1013904223) % 2 ** 32) / 2 ** 32)
+}
+
+test('question bank is well-formed and has no duplicate questions or options', () => {
+  assert.ok(QUESTIONS.length >= 150, `only ${QUESTIONS.length} questions`)
+  const seen = new Set()
+  for (const [text, options, cat] of QUESTIONS) {
+    assert.equal(typeof text, 'string')
+    assert.equal(options.length, 4, text)
+    assert.equal(new Set(options).size, 4, `duplicate option in: ${text}`)
+    assert.ok(cat, text)
+    assert.ok(!seen.has(text), `duplicate question: ${text}`)
+    seen.add(text)
+  }
+})
+
+test('prepareQuestion shuffles options and tracks the correct one', () => {
+  const r = rng(7)
+  for (let i = 0; i < 50; i++) {
+    const entry = QUESTIONS[i]
+    const { question, key } = L.prepareQuestion(entry, r)
+    assert.equal(question.options[key], entry[1][0])
+    assert.deepEqual([...question.options].sort(), [...entry[1]].sort())
+  }
+})
+
+test('drawQuestionIndices avoids used questions until the bank runs out', () => {
+  const picks = L.drawQuestionIndices(20, 5, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], rng())
+  assert.equal(picks.length, 5)
+  assert.ok(picks.every(i => i >= 10))
+  const more = L.drawQuestionIndices(10, 5, [0, 1, 2, 3, 4, 5, 6, 7], rng())
+  assert.equal(new Set(more).size, 5)
+  assert.ok(more.includes(8) && more.includes(9))
+})
+
+test('makePairings pairs everyone once and gives one bye when odd', () => {
+  const ids = ['a', 'b', 'c', 'd', 'e']
+  const p = L.makePairings(ids, {}, rng())
+  const all = p.flatMap(x => [x.a, x.b]).filter(Boolean)
+  assert.deepEqual([...all].sort(), ids)
+  assert.equal(p.filter(x => !x.b).length, 1)
+})
+
+test('makePairings avoids rematches and repeat byes when possible', () => {
+  const ids = ['a', 'b', 'c', 'd', 'e']
+  const pastOpponents = { a: ['b'], b: ['a'], c: ['d'], d: ['c'], e: [] }
+  const byes = { e: 1 }
+  for (let s = 1; s < 30; s++) {
+    const p = L.makePairings(ids, { pastOpponents, byes }, rng(s))
+    for (const { a, b } of p) {
+      if (!b) { assert.notEqual(a, 'e'); continue }
+      assert.ok(!(pastOpponents[a] || []).includes(b), `rematch ${a}-${b}`)
+    }
+  }
+})
+
+test('scoreAnswer: correct, wrong, unanswered, clamped', () => {
+  assert.deepEqual(L.scoreAnswer({ c: 2, ms: 4000 }, 2), { correct: true, ms: 4000 })
+  assert.deepEqual(L.scoreAnswer({ c: 1, ms: 4000 }, 2), { correct: false, ms: 4000 })
+  assert.deepEqual(L.scoreAnswer(undefined, 2), { correct: false, ms: 30000 })
+  assert.deepEqual(L.scoreAnswer({ c: 2, ms: 99999 }, 2), { correct: true, ms: 30000 })
+})
+
+test('matchWinner: most correct wins, then faster time, else draw', () => {
+  assert.equal(L.matchWinner({ correct: 5, ms: 90000 }, { correct: 4, ms: 10000 }), 'a')
+  assert.equal(L.matchWinner({ correct: 4, ms: 20000 }, { correct: 4, ms: 15000 }), 'b')
+  assert.equal(L.matchWinner({ correct: 4, ms: 15000 }, { correct: 4, ms: 15000 }), 'draw')
+})
+
+test('applyRound updates wins, points, time, opponents and byes', () => {
+  const standings = { a: L.emptyStanding(), b: L.emptyStanding(), c: L.emptyStanding() }
+  const stats = { a: { correct: 3, ms: 30000 }, b: { correct: 3, ms: 25000 }, c: { correct: 1, ms: 50000 } }
+  const { standings: s, results } = L.applyRound(standings, [{ a: 'a', b: 'b' }, { a: 'c', b: null }], stats)
+  assert.equal(results[0].winner, 'b')
+  assert.equal(s.b.wins, 1)
+  assert.equal(s.a.losses, 1)
+  assert.equal(s.c.wins, 1)
+  assert.equal(s.c.byes, 1)
+  assert.equal(s.a.points, 3)
+  assert.deepEqual(s.a.opp, ['b'])
+  assert.deepEqual(standings.a.opp, [], 'input not mutated')
+})
+
+test('rankStandings: wins, then points, then time', () => {
+  const ranked = L.rankStandings({
+    a: { wins: 3, draws: 0, points: 10, ms: 100 },
+    b: { wins: 3, draws: 0, points: 12, ms: 900 },
+    c: { wins: 3, draws: 0, points: 12, ms: 500 },
+    d: { wins: 2, draws: 2, points: 20, ms: 1 },
+  })
+  assert.deepEqual(ranked.map(r => r.id), ['d', 'c', 'b', 'a'])
+})
+
+test('eliminations: wrong answers out unless everyone is wrong', () => {
+  assert.deepEqual(L.eliminationsFor(['a', 'b', 'c'], { a: true, b: false, c: false }), ['b', 'c'])
+  assert.deepEqual(L.eliminationsFor(['a', 'b'], { a: false, b: false }), [])
+})
+
+test('rankRoyale: survivors first, later eliminations above earlier', () => {
+  const ranked = L.rankRoyale(
+    ['a', 'b', 'c', 'd'],
+    { a: { correct: 2, ms: 10 }, b: { correct: 5, ms: 10 }, c: { correct: 4, ms: 10 }, d: { correct: 4, ms: 5 } },
+    { a: 3, b: 6 },
+  )
+  assert.deepEqual(ranked.map(r => r.id), ['d', 'c', 'b', 'a'])
+})
