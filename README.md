@@ -8,7 +8,7 @@ on their phone, picks a name and lands in a shared lobby. The host picks a mode 
 - **Tournament:** 5 rounds of 1v1 with new matchups every round (rematches are avoided where possible). The final group ranking is by wins, then points (correct answers), then speed.
 
 Every question has a 30-second timer. The host also chooses the number of questions per match (3–20).
-The bank holds about 190 culture-neutral questions (science, space, geography, nature, the human body,
+The bank holds 175 culture-neutral questions (science, space, geography, nature, the human body,
 maths, world history and technology). A game doesn't repeat a question until the bank runs out.
 
 It's a static site (HTML, CSS and plain JavaScript modules) with no build step. Firebase Realtime
