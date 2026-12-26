@@ -84,23 +84,17 @@ Then run `npm test`, which checks for duplicates and malformed entries.
 
 ## Look and artwork
 
-The visual design comes from a mood board: burgundy and plum velvet, olive and moss green, amber tile,
-gold and hot pink, animal prints, cowrie shells, carved afro combs and four-pointed sparkles.
-The images are in `assets/img/`, and `js/art.js` maps each one to where it's used:
+The colours keep the original palette (burgundy and plum velvet, olive, amber, gold, teal and hot pink).
+The pictures are original, family-friendly Bible-story illustrations drawn as SVG files in `assets/art/`,
+so they're free to share. `js/art.js` maps each one to where it's used:
 
-- **Home:** a collage (salon, combs, leopard stars, pink-hair eye, cowries).
-- **Lobby:** the room code sits on a ticket over the leopard stars, and guests wait on the salon illustration.
-- **Mode cards:** pop-art faces for 1v1, DJ hands for Battle Royale, the crowned girl for Tournament.
-- **Question banners by category:** Science (swirl), Space (star-haired girl), Geography (gold croc),
-  Nature (animal waves), Human body (pink-hair eye), Maths (combs), History (cowries), Technology (DJ).
-- **Results:** the crowned girl for a win, the crying face for a loss, the salon for a bye. The champion card sits on the animal-waves print.
-- **Player avatars:** each player gets a texture swatch (leopard, zebra, velvet, tile and so on).
-
-Several illustrations are signed works by other artists, gathered from Pinterest. If you share the
-site publicly, credit the artists or ask their permission, or replace those files (keep the same file
-names and nothing else needs to change).
-
-Fonts: Shrikhand and DM Sans (SIL Open Font License), self-hosted in `assets/fonts/`.
+- **Home:** a collage of Noah's ark, the dove, the Bethlehem star, a lamb and Jonah's big fish.
+- **Lobby:** the room code sits on a ticket over a starry pattern; guests wait with a patient camel.
+- **Mode cards:** the lion and the lamb for 1v1, the big fish for Battle Royale, the ark for Groups, a crown for Tournament.
+- **Question banners by category:** Stories (ark), People (crown), Places (star over Bethlehem),
+  Miracles (loaves and fishes), Parables (lamb), Verses (dove), Books (scroll).
+- **Results:** a crown for a win, a surprised lamb for a wrong answer or a loss. The timer is a rainbow.
+- **Player avatars:** each player gets a cheerful pattern (stars, waves, dots, fish scales and so on).
 
 ## Deploying updates
 

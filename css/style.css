@@ -1,5 +1,5 @@
-/* Quiz Arena: palette and textures taken from the mood board in assets/img
-   (burgundy velvet, plum leather, olive and moss velvet, amber tile, gold, hot pink, animal prints). */
+/* Bible Quiz Arena: velvet, plum, gold and cream palette with cheerful Bible-story illustrations (assets/art)
+   Original artwork drawn as SVG for this edition, so it is free to share. */
 
 @font-face { font-family: 'Shrikhand'; font-display: swap; src: url(../assets/fonts/shrikhand-latin.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+2215; }
@@ -104,17 +104,19 @@ main { max-width: 720px; margin: 0 auto; padding: 8px 12px 48px; display: grid; 
   margin-bottom: -40px;
 }
 .collage img { width: 100%; height: 100%; min-height: 0; object-fit: cover; display: block; box-shadow: 4px 6px 0 #12030b77; }
-.c-salon { grid-row: 1 / 3; border-radius: 14px 0 0 14px; object-position: 50% 30%; }
-.c-combs { object-position: 50% 40%; }
-.c-stars { border-radius: 0 14px 0 0; }
-.c-eye { object-position: 50% 35%; }
-.c-cowries { border-radius: 0 0 14px 0; object-position: 50% 45%; }
-.c-leopard {
-  position: absolute; width: 26%; aspect-ratio: 1; right: 22%; top: 28%;
-  border-radius: 50%; background: url(../assets/img/tex-leopard.webp) center/cover;
-  box-shadow: 4px 6px 0 #12030b77;
+.c-ark { grid-row: 1 / 3; border-radius: 14px 0 0 14px; object-position: 50% 50%; }
+.c-dove { object-position: 60% 50%; }
+.c-star { border-radius: 0 14px 0 0; object-position: 50% 40%; }
+.c-sheep { object-position: 38% 55%; }
+.c-whale { border-radius: 0 0 14px 0; object-position: 35% 50%; }
+.c-sun {
+  position: absolute; width: 22%; aspect-ratio: 1; right: 25%; top: 36%;
+  border-radius: 50%; background: url(../assets/art/pat-sun.svg) center/40%; border: 3px solid #2b0a21;
+  box-shadow: 4px 6px 0 #12030b77; animation: spin 24s linear infinite;
 }
-.sparkle.c-spark { position: absolute; width: 30%; height: auto; aspect-ratio: 1; left: 30%; top: 22%; fill: #4a0d22; filter: drop-shadow(3px 4px 0 #12030b88); }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .c-sun { animation: none; } }
+.sparkle.c-spark { position: absolute; width: 16%; height: auto; aspect-ratio: 1; left: 33%; top: 6%; fill: #fff3c4; filter: drop-shadow(3px 4px 0 #12030b88); }
 
 .hero { z-index: 1; margin: 0 10px; }
 .hero h1 { font-family: var(--display); font-weight: 400; font-size: clamp(38px, 10vw, 56px); line-height: 1; margin: 4px 0 8px; color: var(--ink); }
@@ -157,7 +159,7 @@ input:focus, select:focus { outline: 3px solid var(--gold); outline-offset: 1px;
 /* ── Lobby ─────────────────────────────────────────── */
 .ticket-wrap {
   border-radius: var(--radius); padding: 34px 18px;
-  background: var(--art) center/cover;
+  background: var(--art) 0 0 / 72px;
   box-shadow: 6px 8px 0 #12030b88;
 }
 .ticket {
@@ -194,9 +196,9 @@ input:focus, select:focus { outline: 3px solid var(--gold); outline-offset: 1px;
 .avatar.lg { width: 56px; height: 56px; border-width: 3px; }
 .avatar.lg b { font-size: 22px; }
 
-.salon-wait { margin: -18px; border-radius: var(--radius); overflow: hidden; position: relative; }
-.salon-wait img { width: 100%; height: 300px; object-fit: cover; object-position: 50% 30%; display: block; }
-.salon-wait figcaption {
+.wait-art { margin: -18px; border-radius: var(--radius); overflow: hidden; position: relative; }
+.wait-art img { width: 100%; height: 300px; object-fit: cover; object-position: 50% 55%; display: block; }
+.wait-art figcaption {
   position: absolute; inset: auto 0 0 0; padding: 40px 18px 16px;
   background: linear-gradient(transparent, #1d0617ee 55%); font-size: 17px;
 }
@@ -242,13 +244,18 @@ select { background: #1d0617; }
 .q-banner { position: relative; height: 96px; }
 .q-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .q-banner::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #2b0a2188, transparent 50%, #2b0a2188); }
-.q-banner .cat { position: absolute; left: 14px; bottom: 12px; z-index: 1; margin: 0; font-size: 13px; box-shadow: 2px 2px 0 #12030b88; }
+.q-tags { position: absolute; left: 14px; bottom: 12px; z-index: 1; display: flex; gap: 6px; flex-wrap: wrap; }
+.q-tags .tag { margin: 0; font-size: 13px; box-shadow: 2px 2px 0 #12030b88; }
+.tag.level { background: var(--cream); color: var(--ink); }
+.tag.lvl-easy { background: #bfe3a0; }
+.tag.lvl-medium { background: #ffd66b; }
+.tag.lvl-hard { background: #f4a3b8; }
 .timer-text {
   position: absolute; right: 14px; bottom: 10px; z-index: 1;
   font-family: var(--display); font-size: 28px; color: var(--cream); text-shadow: 2px 2px 0 #12030b; font-variant-numeric: tabular-nums;
 }
 .timer { height: 12px; background: var(--cream-2); border-radius: 99px; overflow: hidden; margin-top: 14px; margin-bottom: 14px; box-shadow: inset 0 1px 2px #0003; }
-.timer-fill { height: 100%; width: 100%; border-radius: 99px; background: url(../assets/img/tex-leopard.webp) 0 50% / 48px; transition: width .1s linear; }
+.timer-fill { height: 100%; width: 100%; border-radius: 99px; background: url(../assets/art/pat-rainbow.svg) 0 0 / 100% 100%; transition: width .1s linear; }
 .timer-fill.low { background-color: var(--bad); background-blend-mode: multiply; }
 .question { font-size: clamp(21px, 5.2vw, 27px); line-height: 1.25; font-weight: 800; color: var(--ink); }
 

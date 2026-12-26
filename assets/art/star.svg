@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <defs><linearGradient id="n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c0618"/><stop offset="1" stop-color="#4a163b"/></linearGradient></defs>
+  <rect width="400" height="300" fill="url(#n)"/>
+  <g fill="#fbf0dc"><circle cx="40" cy="40" r="2"/><circle cx="90" cy="90" r="1.5"/><circle cx="150" cy="30" r="2"/><circle cx="330" cy="40" r="2"/><circle cx="360" cy="120" r="1.5"/><circle cx="60" cy="150" r="1.5"/><circle cx="280" cy="140" r="2"/></g>
+  <g stroke="#e8b84a" stroke-width="3" opacity=".5"><path d="M200 100L110 230M200 100l100 130M200 100l-30 140M200 100l30 140"/></g>
+  <polygon points="200.0,30.0 209.9,76.0 232.5,67.5 224.0,90.1 270.0,100.0 224.0,109.9 232.5,132.5 209.9,124.0 200.0,170.0 190.1,124.0 167.5,132.5 176.0,109.9 130.0,100.0 176.0,90.1 167.5,67.5 190.1,76.0" fill="#ffd66b" stroke="#2b0a21" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M0 230q100-50 200-10t200-10v90H0z" fill="#56611d"/>
+  <g stroke="#2b0a21" stroke-width="4" stroke-linejoin="round">
+    <rect x="70" y="196" width="50" height="44" fill="#eadbb9"/><rect x="112" y="210" width="40" height="34" fill="#fbf0dc"/>
+    <rect x="250" y="200" width="56" height="44" fill="#fbf0dc"/><path d="M262 200v-14h20v14" fill="#eadbb9"/>
+    <rect x="300" y="214" width="36" height="30" fill="#eadbb9"/>
+  </g>
+  <g fill="#e8b84a"><rect x="86" y="210" width="12" height="12"/><rect x="126" y="222" width="10" height="10"/><rect x="268" y="214" width="12" height="14"/><rect x="312" y="224" width="10" height="10"/></g>
+  <path d="M0 262q100-24 200-4t200-6v48H0z" fill="#434c16"/>
+</svg>

@@ -187,12 +187,12 @@ function renderHome() {
   const code = codeFromUrl()
   $app.innerHTML = `
     <section class="collage" aria-hidden="true">
-      <img class="c-salon" src="${img('salon')}" alt="">
-      <img class="c-combs" src="${img('combs')}" alt="">
-      <img class="c-stars" src="${img('leopard-stars')}" alt="">
-      <img class="c-eye" src="${img('pink-eye')}" alt="">
-      <img class="c-cowries" src="${img('cowries')}" alt="">
-      <span class="c-leopard"></span>
+      <img class="c-ark" src="${img('ark')}" alt="">
+      <img class="c-dove" src="${img('dove')}" alt="">
+      <img class="c-star" src="${img('star')}" alt="">
+      <img class="c-sheep" src="${img('sheep')}" alt="">
+      <img class="c-whale" src="${img('whale')}" alt="">
+      <span class="c-sun"></span>
       ${sparkle('c-spark')}
     </section>
     <div class="card hero paper">
@@ -233,7 +233,7 @@ function renderLobby() {
   if (!state.lobbyMounted) {
     state.lobbyMounted = true
     $app.innerHTML = `
-      <div class="ticket-wrap" style="--art:url(${img('leopard-stars')})">
+      <div class="ticket-wrap" style="--art:url(${img('pat-stars')})">
         <div class="ticket">
           <div class="ticket-label">Room code</div>
           <div class="room-code">${esc(state.code)}</div>
@@ -260,7 +260,7 @@ function renderLobby() {
       controls.dataset.kind = want
       controls.innerHTML = want === 'host' ? hostSettingsHtml() : want === 'takeover'
         ? `<p>The host has disconnected.</p><button class="btn primary" data-act="takeover">Take over as host</button>`
-        : `<figure class="salon-wait"><img src="${img('salon')}" alt="Illustration of a hair salon">
+        : `<figure class="wait-art"><img src="${img('camel')}" alt="A camel waiting patiently in the desert">
             <figcaption>Waiting for <b>${esc(nameOf(state.room.hostId))}</b> to start the game\u2026</figcaption></figure>`
     }
     if (want === 'host') {
@@ -382,7 +382,7 @@ function renderQuestion(g, inGame) {
   }).join('')
 
   let status = ''
-  const cry = `<img class="status-face" src="${img('crying-face')}" alt="">`
+  const cry = `<img class="status-face" src="${img('oops')}" alt="">`
   if (revealing && inGame && g.reveal.results?.[uid()] !== undefined) {
     const ok = g.reveal.results[uid()]
     const justOut = out === g.qIndex + 1
@@ -401,8 +401,7 @@ function renderQuestion(g, inGame) {
     <div class="card qcard">
       <div class="q-banner">
         <img src="${img(art.src)}" style="object-position:${art.pos}" alt="">
-        <span class="tag cat">${q.t ? `<span class="testament">${esc(q.t)}</span> \u00b7 ` : ''}${esc(q.cat)}</span>
-        ${q.d ? `<span class="tag level lvl-${esc(q.d)}">${esc(LEVELS[q.d]?.name || q.d)}</span>` : ''}
+        <span class="q-tags"><span class="tag cat">${q.t ? `<span class="testament">${esc(q.t)}</span> \u00b7 ` : ''}${esc(q.cat)}</span>${q.d ? `<span class="tag level lvl-${esc(q.d)}">${esc(LEVELS[q.d]?.name || q.d)}</span>` : ''}</span>
         ${g.status === 'question' ? `<span class="timer-text" data-timer-text="${g.endsAt}"></span>` : ''}
       </div>
       ${g.status === 'question' ? `<div class="timer"><div class="timer-fill" data-timer="${g.endsAt}" data-limit="${L.limitFor(g)}"></div></div>` : '<div class="timer"></div>'}
@@ -476,13 +475,13 @@ function resultLine(r) {
 function myResultCard(results) {
   const r = results.find(x => x.a === uid() || x.b === uid())
   if (!r) return ''
-  if (r.winner === 'bye') return `<div class="card result" style="--art:url(${img('salon')})"><div><h2 class="display">Bye round</h2><p>It counts as a win.</p><p class="big-sub">${r.sa.correct} correct in ${secs(r.sa.ms)}</p></div></div>`
+  if (r.winner === 'bye') return `<div class="card result" style="--art:url(${img('camel')})"><div><h2 class="display">Bye round</h2><p>It counts as a win.</p><p class="big-sub">${r.sa.correct} correct in ${secs(r.sa.ms)}</p></div></div>`
   const meA = r.a === uid()
   const me = meA ? r.sa : r.sb
   const them = meA ? r.sb : r.sa
   const won = r.winner === (meA ? 'a' : 'b')
   const verdict = r.winner === 'draw' ? 'It\u2019s a draw!' : won ? 'You won!' : 'You lost'
-  const art = r.winner === 'draw' ? 'pop-faces' : won ? 'crowned-girl' : 'crying-face'
+  const art = r.winner === 'draw' ? 'duel' : won ? 'crown' : 'oops'
   const tie = me.correct === them.correct && r.winner !== 'draw' ? '<p class="muted small">Tied on correct answers, so it came down to speed.</p>' : ''
   return `<div class="card result ${won ? 'glow' : ''}" style="--art:url(${img(art)})">
     <div><h2 class="display">${verdict}${won ? sparkle('inline') : ''}</h2>
@@ -522,8 +521,8 @@ function renderFinished(g) {
 
 function podium(ids) {
   const place = ['1st', '2nd', '3rd']
-  return `<div class="card champion" style="--art:url(${img('animal-waves')})">
-    <img class="crown-art" src="${img('crowned-girl')}" alt="">
+  return `<div class="card champion" style="--art:url(${img('ark')})">
+    <img class="crown-art" src="${img('crown')}" alt="">
     <h2 class="display">${sparkle('inline')} ${esc(nameOf(ids[0]))} wins!</h2>
     <div class="podium">${ids.slice(0, 3).map((id, i) => `<div class="p${i + 1}">${avatar(id, nameOf(id), i === 0 ? 'lg' : '')}<div class="place">${place[i]}</div><div class="pname">${esc(nameOf(id))}</div></div>`).join('')}</div></div>`
 }
