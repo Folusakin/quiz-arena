@@ -3,7 +3,7 @@
 // If the host disconnects, another player can take over (the answer keys live under
 // secrets/<room>, which only the current host can read).
 
-import { QUESTIONS } from './questions.js'
+import { QUESTIONS, SCOPES } from './questions.js'
 import * as L from './logic.js'
 
 export const COUNTDOWN_MS = 3_500
@@ -58,7 +58,8 @@ export class HostEngine {
       round: 0,
       totalRounds: mode === 'tournament' ? settings.rounds : 1,
       standings,
-      usedQ: [],
+      // Questions this room has already seen, carried over from earlier games so nothing repeats.
+      usedQ: this.room?.game?.usedQ || [],
     }
     this.lastAction = null
     await this.db.set(this.path('game'), game)
@@ -75,7 +76,8 @@ export class HostEngine {
     this.lastAction = null
     this.keys = null
     await this.db.update({
-      [this.path('game')]: { status: 'lobby' },
+      // Keep the list of used questions so the next game in this room gets fresh ones.
+      [this.path('game')]: { status: 'lobby', usedQ: this.room?.game?.usedQ || [] },
       [`secrets/${this.code}`]: null,
     })
   }
@@ -85,7 +87,9 @@ export class HostEngine {
   async startRound(round, g) {
     const ids = this.rosterIds(g)
     const count = g.settings.count
-    const picks = L.drawQuestionIndices(QUESTIONS.length, count, g.usedQ || [])
+    const pool = (SCOPES[g.settings.scope] || SCOPES.all).pool
+    const picks = L.drawQuestionIndices(pool, count, g.usedQ || [])
+    const usedQ = L.nextUsed(pool, g.usedQ || [], picks)
     const questions = []
     const keys = {}
     picks.forEach((qi, i) => {
@@ -120,7 +124,7 @@ export class HostEngine {
       [p('answers')]: null,
       [p('eliminated')]: null,
       [p('reveal')]: null,
-      [p('usedQ')]: [...(g.usedQ || []), ...picks],
+      [p('usedQ')]: usedQ,
     })
   }
 

@@ -4,6 +4,7 @@ import * as L from './logic.js'
 import { img, categoryArt, MODE_ART, avatar, sparkle, preloadArt } from './art.js'
 import { sfx, unlock as unlockAudio, isMuted, toggleMute } from './sfx.js'
 import * as confetti from './confetti.js'
+import { SCOPES } from './questions.js'
 
 const $app = document.getElementById('app')
 const MODES = {
@@ -20,7 +21,7 @@ const state = {
   engine: null,
   unsub: null,
   error: '',
-  settings: { mode: 'duel', count: 10, elimination: false, rounds: 5 },
+  settings: { mode: 'duel', count: 10, elimination: false, rounds: 5, scope: 'all' },
   lobbyMounted: false,
 }
 
@@ -194,8 +195,8 @@ function renderHome() {
       ${sparkle('c-spark')}
     </section>
     <div class="card hero paper">
-      <h1>Quiz Arena ${sparkle('inline')}</h1>
-      <p class="ink-muted">Live general-knowledge trivia with friends. 1v1 duels, battle royale and tournaments.</p>
+      <h1>Bible Quiz Arena ${sparkle('inline')}</h1>
+      <p class="ink-muted">Live Bible trivia with friends, from Genesis to Revelation. 1v1 duels, battle royale and tournaments.</p>
       ${state.error ? `<p class="error">${esc(state.error)}</p>` : ''}
       <label class="field">Your name
         <input id="name" maxlength="20" autocomplete="nickname" placeholder="e.g. Sam" value="${esc(myName())}">
@@ -281,6 +282,15 @@ function hostSettingsHtml() {
           <span class="mode-text"><input type="radio" name="mode" value="${k}" ${s.mode === k ? 'checked' : ''}>
           <b>${m.name}</b><span class="muted small">${m.blurb}</span></span>
         </label>`).join('')}
+    </div>
+    <h3>Questions from</h3>
+    <div class="scopes">
+      ${Object.entries(SCOPES).map(([k, sc]) => {
+        const fresh = L.freshCount(sc.pool, state.room?.game?.usedQ || [])
+        const note = fresh === sc.pool.length ? sc.blurb : fresh > 0 ? `${fresh} fresh questions left` : 'All played, starting over'
+        return `<label class="scope ${s.scope === k ? 'on' : ''}"><input type="radio" name="scope" value="${k}" ${s.scope === k ? 'checked' : ''}>
+          <b>${sc.name}</b><span class="muted small">${note}</span></label>`
+      }).join('')}
     </div>
     <label class="field inline">Questions ${s.mode === 'tournament' ? 'per round' : s.mode === 'duel' ? 'per match' : ''}
       <select id="count">${counts.map(c => `<option ${c === s.count ? 'selected' : ''}>${c}</option>`).join('')}</select>
@@ -379,7 +389,7 @@ function renderQuestion(g, inGame) {
     <div class="card qcard">
       <div class="q-banner">
         <img src="${img(art.src)}" style="object-position:${art.pos}" alt="">
-        <span class="tag cat">${esc(q.cat)}</span>
+        <span class="tag cat">${q.t ? `<span class="testament">${esc(q.t)}</span> \u00b7 ` : ''}${esc(q.cat)}</span>
         ${g.status === 'question' ? `<span class="timer-text" data-timer-text="${g.endsAt}"></span>` : ''}
       </div>
       ${g.status === 'question' ? `<div class="timer"><div class="timer-fill" data-timer="${g.endsAt}"></div></div>` : '<div class="timer"></div>'}
@@ -676,7 +686,7 @@ $app.addEventListener('click', async e => {
       state.error = ''
       try {
         const s = state.settings
-        await state.engine.startGame(s.mode, { count: s.count, elimination: s.mode === 'royale' && s.elimination, rounds: s.rounds })
+        await state.engine.startGame(s.mode, { count: s.count, elimination: s.mode === 'royale' && s.elimination, rounds: s.rounds, scope: s.scope })
       } catch (err) { setError(err.message) }
       return
     }
@@ -691,6 +701,7 @@ $app.addEventListener('click', async e => {
 $app.addEventListener('change', e => {
   const s = state.settings
   if (e.target.name === 'mode') s.mode = e.target.value
+  else if (e.target.name === 'scope') s.scope = e.target.value
   else if (e.target.id === 'count') s.count = +e.target.value
   else if (e.target.id === 'elim') s.elimination = e.target.checked
   else return

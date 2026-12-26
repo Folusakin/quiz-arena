@@ -40,6 +40,28 @@ test('drawQuestionIndices avoids used questions until the bank runs out', () => 
   assert.ok(more.includes(8) && more.includes(9))
 })
 
+test('drawQuestionIndices can draw from a pool of allowed indices', () => {
+  const pool = [10, 11, 12, 13, 14, 15]
+  const picks = L.drawQuestionIndices(pool, 4, [10, 11], rng())
+  assert.ok(picks.every(i => [12, 13, 14, 15].includes(i)))
+  const wrap = L.drawQuestionIndices(pool, 5, [10, 11, 12, 13, 99], rng())
+  assert.equal(new Set(wrap).size, 5)
+  assert.ok(wrap.every(i => pool.includes(i)))
+})
+
+test('prepareQuestion keeps the testament label when there is one', () => {
+  const { question } = L.prepareQuestion(['Q?', ['a', 'b', 'c', 'd'], 'People', 'New Testament'], rng())
+  assert.equal(question.t, 'New Testament')
+  assert.ok(!('t' in L.prepareQuestion(['Q?', ['a', 'b', 'c', 'd'], 'People'], rng()).question))
+})
+
+test('nextUsed remembers questions across games and restarts a pool once it is used up', () => {
+  assert.deepEqual(L.nextUsed([1, 2, 3, 4], [1], [2, 3]), [1, 2, 3])
+  // 4 is the only fresh one, so 1 is reused: the pool starts a new cycle, other pools are kept.
+  assert.deepEqual(L.nextUsed([1, 2, 3, 4], [9, 1, 2, 3], [4, 1]), [9, 4, 1])
+  assert.equal(L.freshCount([1, 2, 3, 4], [9, 1, 2]), 2)
+})
+
 test('makePairings pairs everyone once and gives one bye when odd', () => {
   const ids = ['a', 'b', 'c', 'd', 'e']
   const p = L.makePairings(ids, {}, rng())

@@ -12,24 +12,45 @@ export function shuffle(arr, rng = Math.random) {
 }
 
 /**
- * Pick `n` question indices from a bank of `bankSize`, avoiding `used` ones.
- * When the bank runs low, it starts again from the full bank.
+ * Pick `n` question indices, avoiding `used` ones. `pool` is either the bank size (any index
+ * from 0 to pool-1) or an array of the indices allowed, e.g. only the Old Testament ones.
+ * When the pool runs low, it starts again from the whole pool.
  */
-export function drawQuestionIndices(bankSize, n, used = [], rng = Math.random) {
+export function drawQuestionIndices(pool, n, used = [], rng = Math.random) {
+  const allowed = typeof pool === 'number' ? Array.from({ length: pool }, (_, i) => i) : pool
   const usedSet = new Set(used)
-  let fresh = []
-  for (let i = 0; i < bankSize; i++) if (!usedSet.has(i)) fresh.push(i)
-  fresh = shuffle(fresh, rng)
+  const fresh = shuffle(allowed.filter(i => !usedSet.has(i)), rng)
   if (fresh.length >= n) return fresh.slice(0, n)
-  const rest = shuffle([...usedSet].filter(i => i < bankSize), rng)
+  const rest = shuffle(allowed.filter(i => usedSet.has(i)), rng)
   return [...fresh, ...rest].slice(0, n)
 }
 
+/**
+ * The used list after drawing `picks`. Once every question in the pool has been asked,
+ * that pool starts a fresh cycle: only the questions just drawn count as used.
+ */
+export function nextUsed(pool, used, picks) {
+  const usedSet = new Set(used)
+  const allowed = typeof pool === 'number' ? Array.from({ length: pool }, (_, i) => i) : pool
+  if (!picks.some(i => usedSet.has(i))) return [...used, ...picks]
+  const inPool = new Set(allowed)
+  return [...used.filter(i => !inPool.has(i)), ...picks]
+}
+
+/** How many questions in the pool haven't been asked yet. */
+export function freshCount(pool, used = []) {
+  const usedSet = new Set(used)
+  const allowed = typeof pool === 'number' ? Array.from({ length: pool }, (_, i) => i) : pool
+  return allowed.filter(i => !usedSet.has(i)).length
+}
+
 /** Turn a bank entry into a public question (shuffled options) and the index of the right answer. */
-export function prepareQuestion([text, options, cat], rng = Math.random) {
+export function prepareQuestion([text, options, cat, testament], rng = Math.random) {
   const order = shuffle(options.map((_, i) => i), rng)
+  const question = { text, cat, options: order.map(i => options[i]) }
+  if (testament) question.t = testament // Firebase rejects undefined values, so only set it when present
   return {
-    question: { text, cat, options: order.map(i => options[i]) },
+    question,
     key: order.indexOf(0),
   }
 }

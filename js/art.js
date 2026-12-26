@@ -6,14 +6,13 @@ export const img = name => new URL(`assets/img/${name}.webp`, document.baseURI).
 // Each question category gets its own artwork for the question banner.
 // `pos` is the CSS object-position that keeps the interesting part in view in a short strip.
 export const CATEGORY_ART = {
-  Science: { src: 'swirl', pos: '50% 40%' },
-  Space: { src: 'star-girl', pos: '50% 18%' },
-  Geography: { src: 'croc-gold', pos: '50% 50%' },
-  Nature: { src: 'animal-waves', pos: '50% 45%' },
-  'Human body': { src: 'pink-eye', pos: '50% 38%' },
-  Maths: { src: 'combs', pos: '50% 35%' },
-  History: { src: 'cowries', pos: '50% 42%' },
-  Technology: { src: 'dj', pos: '50% 50%' },
+  Stories: { src: 'swirl', pos: '50% 40%' },
+  People: { src: 'star-girl', pos: '50% 18%' },
+  Places: { src: 'croc-gold', pos: '50% 50%' },
+  Miracles: { src: 'animal-waves', pos: '50% 45%' },
+  Parables: { src: 'cowries', pos: '50% 42%' },
+  Verses: { src: 'pink-eye', pos: '50% 38%' },
+  Books: { src: 'combs', pos: '50% 35%' },
 }
 const FALLBACK_ART = { src: 'tex-velvet-green', pos: '50% 50%' }
 export const categoryArt = cat => CATEGORY_ART[cat] || FALLBACK_ART
