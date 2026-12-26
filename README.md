@@ -9,7 +9,6 @@ on their phone, picks a name and lands in a shared lobby. The host picks a mode 
 
 Every question has a 30-second timer. The host also chooses the number of questions per match (3–20).
 The bank holds 313 family-friendly Bible questions (155 Old Testament, 158 New Testament; classic King James wording for quotes). The host picks Whole Bible, Old Testament or New Testament in the lobby, and a room never repeats a question until every question in that set has been played.
-maths, world history and technology). A game doesn't repeat a question until the bank runs out.
 
 It's a static site (HTML, CSS and plain JavaScript modules) with no build step. Firebase Realtime
 Database keeps everyone in sync. Players sign in anonymously behind the scenes, so nobody needs an account.
