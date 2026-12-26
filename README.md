@@ -1,14 +1,24 @@
-# ⚡ Quiz Arena
+# ⚡ Bible Quiz Arena
 
-Live multiplayer general-knowledge trivia for a group of friends. Everyone opens the same link
+Live multiplayer Bible trivia for families and friends. Everyone opens the same link
 on their phone, picks a name and lands in a shared lobby. The host picks a mode and starts the game.
 
 - **1v1 Duel:** players are paired at random for one match. Most correct answers wins; if two players tie, the faster total answer time wins.
 - **Battle Royale:** everyone answers the same questions at once, with a live leaderboard. Eliminations are optional: a wrong answer knocks you out, unless everyone still in gets it wrong.
+- **Groups:** up to 3 teams, one phone per team (name the phone after the team). Teams huddle and agree on each answer within a 10-second timer.
 - **Tournament:** 5 rounds of 1v1 with new matchups every round (rematches are avoided where possible). The final group ranking is by wins, then points (correct answers), then speed.
 
-Every question has a 30-second timer. The host also chooses the number of questions per match (3–20).
-The bank holds 313 family-friendly Bible questions (155 Old Testament, 158 New Testament; classic King James wording for quotes). The host picks Whole Bible, Old Testament or New Testament in the lobby, and a room never repeats a question until every question in that set has been played.
+Questions have a 30-second timer (10 seconds in Groups). The host also chooses the number of questions per match (3–20).
+
+The bank holds 475 family-friendly Bible questions: stories, people, places, miracles, parables, verses
+and books of the Bible, with nothing that depends on a particular church's teaching. Quotes use the
+classic King James wording. In the lobby the host picks:
+
+- **Questions from:** Whole Bible, Old Testament (239) or New Testament (236).
+- **Difficulty:** Mixed, Easy (145, great for kids), Medium (188) or Hard (142, for Bible buffs).
+
+A room never repeats a question until every question in the chosen set has been played, even across
+several games; the lobby shows how many are still unplayed. Questions live in `js/questions/`.
 
 It's a static site (HTML, CSS and plain JavaScript modules) with no build step. Firebase Realtime
 Database keeps everyone in sync. Players sign in anonymously behind the scenes, so nobody needs an account.
