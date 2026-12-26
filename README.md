@@ -95,16 +95,20 @@ Then run `npm test`, which checks for duplicates and malformed entries.
 ## Look and artwork
 
 The colours keep the original palette (burgundy and plum velvet, olive, amber, gold, teal and hot pink).
-The pictures are original, family-friendly Bible-story illustrations drawn as SVG files in `assets/art/`,
-so they're free to share. `js/art.js` maps each one to where it's used:
+The pictures are real animal photographs from Wikimedia Commons, all freely licensed (see `CREDITS.md`
+and the in-app Photo credits page). Each one is resized to the web, cropped and given the same light warm
+grade, and they're shown in one consistent set of frames: gold-rimmed arches, round medallions and
+full-bleed banners. They live in `assets/photos/`, and `js/art.js` maps each one to where it's used:
 
-- **Home:** a collage of Noah's ark, the dove, the Bethlehem star, a lamb and Jonah's big fish.
-- **Lobby:** the room code sits on a ticket over a starry pattern; guests wait with a patient camel.
-- **Mode cards:** the lion and the lamb for 1v1, the big fish for Battle Royale, the ark for Groups, a crown for Tournament.
-- **Question banners by category:** Stories (ark), People (crown), Places (star over Bethlehem),
-  Miracles (loaves and fishes), Parables (lamb), Verses (dove), Books (scroll).
-- **Results:** a crown for a win, a surprised lamb for a wrong answer or a loss. The timer is a rainbow.
-- **Player avatars:** each player gets a cheerful pattern (stars, waves, dots, fish scales and so on).
+- **Home:** three arches: lambs, a lion and a camel.
+- **Lobby:** the room code ticket sits over a lion on a rock; guests wait with a young donkey.
+- **Mode cards:** lion (1v1), humpback whale (Battle Royale), zebras two by two (Groups), eagle (Tournament).
+- **Question banners by category:** Stories (zebras), People (lion), Places (camel), Miracles (whale),
+  Parables (lambs), Verses (dove), Books (eagle).
+- **Results:** a lion for a win, a baby goat for a wrong answer or a loss, two zebras for a draw.
+- **Player avatars:** each player gets an animal portrait (lion, sheep, goat, camel, eagle, donkey, zebra, dove).
+
+If you add or swap a photo, add its author and licence to `CREDITS.md` and `credits.html`.
 
 ## Deploying updates
 

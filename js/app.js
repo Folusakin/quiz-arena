@@ -1,7 +1,7 @@
 import { firebaseConfig } from './config.js'
 import { HostEngine } from './host.js'
 import * as L from './logic.js'
-import { img, categoryArt, MODE_ART, avatar, sparkle, preloadArt } from './art.js'
+import { img, focus, categoryArt, MODE_ART, avatar, sparkle, preloadArt } from './art.js'
 import { sfx, unlock as unlockAudio, isMuted, toggleMute } from './sfx.js'
 import * as confetti from './confetti.js'
 import { SCOPES, LEVELS, poolFor } from './questions.js'
@@ -187,13 +187,10 @@ function renderHome() {
   const code = codeFromUrl()
   $app.innerHTML = `
     <section class="collage" aria-hidden="true">
-      <img class="c-ark" src="${img('ark')}" alt="">
-      <img class="c-dove" src="${img('dove')}" alt="">
-      <img class="c-star" src="${img('star')}" alt="">
-      <img class="c-sheep" src="${img('sheep')}" alt="">
-      <img class="c-whale" src="${img('whale')}" alt="">
-      <span class="c-sun"></span>
-      ${sparkle('c-spark')}
+      <img class="arch c-left" src="${img('lambs')}" style="object-position:32% 50%" alt="">
+      <img class="arch c-mid" src="${img('lion')}" style="object-position:${focus('lion')}" alt="">
+      <img class="arch c-right" src="${img('camel')}" style="object-position:47% 50%" alt="">
+      ${sparkle('c-spark s1')}${sparkle('c-spark s2')}${sparkle('c-spark s3')}
     </section>
     <div class="card hero paper">
       <h1>Bible Quiz Arena ${sparkle('inline')}</h1>
@@ -210,7 +207,7 @@ function renderHome() {
         <button class="btn" data-act="join">Join</button>
       </div>`}
     </div>`
-  $app.insertAdjacentHTML('beforeend', cabinetHtml())
+  $app.insertAdjacentHTML('beforeend', cabinetHtml() + '<p class="center small credits-link"><a href="credits.html">Photo credits</a></p>')
   document.getElementById('name').focus()
 }
 
@@ -233,7 +230,7 @@ function renderLobby() {
   if (!state.lobbyMounted) {
     state.lobbyMounted = true
     $app.innerHTML = `
-      <div class="ticket-wrap" style="--art:url(${img('pat-stars')})">
+      <div class="ticket-wrap" style="--art:url(${img('lion-rock')})">
         <div class="ticket">
           <div class="ticket-label">Room code</div>
           <div class="room-code">${esc(state.code)}</div>
@@ -260,7 +257,7 @@ function renderLobby() {
       controls.dataset.kind = want
       controls.innerHTML = want === 'host' ? hostSettingsHtml() : want === 'takeover'
         ? `<p>The host has disconnected.</p><button class="btn primary" data-act="takeover">Take over as host</button>`
-        : `<figure class="wait-art"><img src="${img('camel')}" alt="A camel waiting patiently in the desert">
+        : `<figure class="wait-art"><img class="arch" src="${img('donkey')}" style="object-position:${focus('donkey')}" alt="A young donkey waiting patiently">
             <figcaption>Waiting for <b>${esc(nameOf(state.room.hostId))}</b> to start the game\u2026</figcaption></figure>`
     }
     if (want === 'host') {
@@ -282,7 +279,7 @@ function hostSettingsHtml() {
     <div class="modes">
       ${Object.entries(MODES).map(([k, m]) => `
         <label class="mode ${s.mode === k ? 'on' : ''}">
-          <img class="mode-art" src="${img(MODE_ART[k].src)}" style="object-position:${MODE_ART[k].pos}" alt="">
+          <span class="mode-frame"><img class="mode-art arch" src="${img(MODE_ART[k].src)}" style="object-position:${MODE_ART[k].pos}" alt=""></span>
           <span class="mode-text"><input type="radio" name="mode" value="${k}" ${s.mode === k ? 'checked' : ''}>
           <b>${m.name}</b><span class="muted small">${m.blurb}</span></span>
         </label>`).join('')}
@@ -382,7 +379,7 @@ function renderQuestion(g, inGame) {
   }).join('')
 
   let status = ''
-  const cry = `<img class="status-face" src="${img('oops')}" alt="">`
+  const cry = `<img class="status-face" src="${img('av-goat')}" alt="">`
   if (revealing && inGame && g.reveal.results?.[uid()] !== undefined) {
     const ok = g.reveal.results[uid()]
     const justOut = out === g.qIndex + 1
@@ -475,15 +472,15 @@ function resultLine(r) {
 function myResultCard(results) {
   const r = results.find(x => x.a === uid() || x.b === uid())
   if (!r) return ''
-  if (r.winner === 'bye') return `<div class="card result" style="--art:url(${img('camel')})"><div><h2 class="display">Bye round</h2><p>It counts as a win.</p><p class="big-sub">${r.sa.correct} correct in ${secs(r.sa.ms)}</p></div></div>`
+  if (r.winner === 'bye') return `<div class="card result" style="--art:url(${img('donkey')});--pos:${focus('donkey')}"><div><h2 class="display">Bye round</h2><p>It counts as a win.</p><p class="big-sub">${r.sa.correct} correct in ${secs(r.sa.ms)}</p></div></div>`
   const meA = r.a === uid()
   const me = meA ? r.sa : r.sb
   const them = meA ? r.sb : r.sa
   const won = r.winner === (meA ? 'a' : 'b')
   const verdict = r.winner === 'draw' ? 'It\u2019s a draw!' : won ? 'You won!' : 'You lost'
-  const art = r.winner === 'draw' ? 'duel' : won ? 'crown' : 'oops'
+  const art = r.winner === 'draw' ? 'zebra-pair' : won ? 'lion' : 'goat'
   const tie = me.correct === them.correct && r.winner !== 'draw' ? '<p class="muted small">Tied on correct answers, so it came down to speed.</p>' : ''
-  return `<div class="card result ${won ? 'glow' : ''}" style="--art:url(${img(art)})">
+  return `<div class="card result ${won ? 'glow' : ''}" style="--art:url(${img(art)});--pos:${focus(art)}">
     <div><h2 class="display">${verdict}${won ? sparkle('inline') : ''}</h2>
     <p class="big-sub">You <b>${me.correct}</b> \u2013 <b>${them.correct}</b> ${esc(nameOf(meA ? r.b : r.a))}</p>
     <p class="muted">Your time ${secs(me.ms)} \u00b7 their time ${secs(them.ms)}</p>${tie}</div></div>`
@@ -521,8 +518,8 @@ function renderFinished(g) {
 
 function podium(ids) {
   const place = ['1st', '2nd', '3rd']
-  return `<div class="card champion" style="--art:url(${img('ark')})">
-    <img class="crown-art" src="${img('crown')}" alt="">
+  return `<div class="card champion" style="--art:url(${img('lion-rock')})">
+    <img class="crown-art medal" src="${img('av-lion')}" alt="">
     <h2 class="display">${sparkle('inline')} ${esc(nameOf(ids[0]))} wins!</h2>
     <div class="podium">${ids.slice(0, 3).map((id, i) => `<div class="p${i + 1}">${avatar(id, nameOf(id), i === 0 ? 'lg' : '')}<div class="place">${place[i]}</div><div class="pname">${esc(nameOf(id))}</div></div>`).join('')}</div></div>`
 }
