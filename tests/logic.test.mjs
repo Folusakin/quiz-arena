@@ -62,6 +62,13 @@ test('nextUsed remembers questions across games and restarts a pool once it is u
   assert.equal(L.freshCount([1, 2, 3, 4], [9, 1, 2]), 2)
 })
 
+test('Groups games use a 10-second limit and a board ranking', () => {
+  assert.equal(L.limitFor({ settings: { timeMs: L.GROUPS_MS } }), 10_000)
+  assert.equal(L.limitFor({ settings: {} }), 30_000)
+  assert.ok(L.isBoardMode('groups') && L.isBoardMode('royale') && !L.isBoardMode('duel'))
+  assert.equal(L.scoreAnswer({ c: 1, ms: 4000 }, 1, 10_000).correct, true)
+})
+
 test('makePairings pairs everyone once and gives one bye when odd', () => {
   const ids = ['a', 'b', 'c', 'd', 'e']
   const p = L.makePairings(ids, {}, rng())

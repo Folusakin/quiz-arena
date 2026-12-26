@@ -46,7 +46,10 @@ export class HostEngine {
     const players = this.room?.players || {}
     const roster = {}
     for (const [id, p] of Object.entries(players)) if (p.online !== false) roster[id] = p.name
-    if (Object.keys(roster).length < 2) throw new Error('You need at least 2 players online to start.')
+    const n = Object.keys(roster).length
+    if (n < 2) throw new Error(mode === 'groups' ? 'You need at least 2 teams online to start.' : 'You need at least 2 players online to start.')
+    if (mode === 'groups' && n > L.MAX_GROUPS) throw new Error(`Groups is for up to ${L.MAX_GROUPS} teams, one phone per team. ${n} phones are in the room.`)
+    if (mode === 'groups') settings = { ...settings, timeMs: L.GROUPS_MS, elimination: false }
     const standings = {}
     for (const id of Object.keys(roster)) standings[id] = L.emptyStanding()
     const game = {
@@ -98,7 +101,7 @@ export class HostEngine {
       keys['q' + i] = key
     })
     let pairings = null
-    if (g.mode !== 'royale') {
+    if (!L.isBoardMode(g.mode)) {
       const pastOpponents = {}
       const byes = {}
       for (const [id, s] of Object.entries(g.standings || {})) {
@@ -135,7 +138,7 @@ export class HostEngine {
       [p('status')]: 'question',
       [p('qIndex')]: i,
       [p('startedAt')]: now,
-      [p('endsAt')]: now + L.QUESTION_MS,
+      [p('endsAt')]: now + L.limitFor(this.room?.game),
       [p('reveal')]: null,
     })
   }
@@ -149,7 +152,7 @@ export class HostEngine {
     const results = {}
     const logResults = {}
     for (const id of alive) {
-      const s = L.scoreAnswer(answers[id], key)
+      const s = L.scoreAnswer(answers[id], key, L.limitFor(g))
       logResults[id] = { ok: s.correct, ...(answers[id] ? { ms: s.ms, c: answers[id].c } : {}) }
       const prev = stats[id] || { correct: 0, ms: 0 }
       stats[id] = { correct: prev.correct + (s.correct ? 1 : 0), ms: prev.ms + s.ms }
@@ -179,7 +182,7 @@ export class HostEngine {
 
   async endRound(g) {
     const p = k => this.path('game/' + k)
-    if (g.mode === 'royale') {
+    if (L.isBoardMode(g.mode)) {
       await this.db.update({ [p('status')]: 'finished' })
       return
     }

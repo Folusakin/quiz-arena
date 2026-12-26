@@ -21,6 +21,7 @@ export const categoryArt = cat => CATEGORY_ART[cat] || FALLBACK_ART
 export const MODE_ART = {
   duel: { src: 'pop-faces', pos: '50% 30%' },
   royale: { src: 'dj', pos: '50% 50%' },
+  groups: { src: 'salon', pos: '50% 40%' },
   tournament: { src: 'crowned-girl', pos: '60% 20%' },
 }
 

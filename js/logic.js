@@ -1,6 +1,14 @@
 // Pure game rules: no DOM, no network. Unit-tested in tests/logic.test.mjs.
 
 export const QUESTION_MS = 30_000
+export const GROUPS_MS = 10_000
+export const MAX_GROUPS = 3
+
+/** Question time limit for a game: 10 seconds in Groups, 30 otherwise. */
+export const limitFor = g => g?.settings?.timeMs || QUESTION_MS
+
+/** Modes where everyone answers the same questions on one leaderboard (no pairings). */
+export const isBoardMode = mode => mode === 'royale' || mode === 'groups'
 
 export function shuffle(arr, rng = Math.random) {
   const a = [...arr]
@@ -188,7 +196,8 @@ export function rankRoyale(ids, stats, eliminated = {}) {
 //   { key, results: { [id]: { ok: boolean, ms: number|null, c: number|null } } }
 // (ms/c are null when the player didn't answer). Everything below is derived from that log.
 
-export const CLUTCH_MS = 25_000 // a correct answer in the last 5 seconds
+// A "clutch" answer is a correct one in the last sixth of the time (last 5s of 30, last ~2s of 10).
+export const clutchMs = limitMs => limitMs * 5 / 6
 
 /** Log entries in play order. Keys look like "r1q0"; sort by round, then question. */
 export function orderedLog(log = {}) {
@@ -219,7 +228,7 @@ export function fastestCorrect(entry) {
   return top
 }
 
-export function playerStats(log = {}) {
+export function playerStats(log = {}, limitMs = QUESTION_MS) {
   const s = {}
   const get = id => (s[id] ||= { faced: 0, answered: 0, correct: 0, correctMs: 0, answeredMs: 0, timeouts: 0, clutch: 0, solo: 0, bestStreak: 0 })
   for (const entry of orderedLog(log)) {
@@ -233,7 +242,7 @@ export function playerStats(log = {}) {
       if (r.ok) {
         p.correct++
         p.correctMs += r.ms
-        if (r.ms >= CLUTCH_MS) p.clutch++
+        if (r.ms >= clutchMs(limitMs)) p.clutch++
         if (nCorrect === 1 && rs.length >= 3) p.solo++
       }
     }
@@ -248,8 +257,8 @@ export function playerStats(log = {}) {
  * Each award: { id: awardId, icon, title, player, stat }.
  * Ties go to whoever ranked higher overall.
  */
-export function computeAwards(log, ranking) {
-  const stats = playerStats(log)
+export function computeAwards(log, ranking, limitMs = QUESTION_MS) {
+  const stats = playerStats(log, limitMs)
   const rankOf = id => { const i = ranking.indexOf(id); return i < 0 ? 1e9 : i }
   const ids = ranking.filter(id => stats[id])
   const sec = ms => (ms / 1000).toFixed(1) + 's'

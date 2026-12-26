@@ -10,6 +10,7 @@ const $app = document.getElementById('app')
 const MODES = {
   duel: { name: '1v1 Duel', blurb: 'Random pairs, one match. Most correct answers wins; ties go to the faster player.' },
   royale: { name: 'Battle Royale', blurb: 'Everyone plays the same questions at once with a live leaderboard.' },
+  groups: { name: 'Groups', blurb: 'Up to 3 teams, one phone per team. Huddle up and agree on each answer in 10 seconds!' },
   tournament: { name: 'Tournament', blurb: '5 rounds of 1v1 with new opponents each round. Ranked by wins, then points, then speed.' },
 }
 const LETTERS = ['A', 'B', 'C', 'D']
@@ -157,7 +158,7 @@ async function submitAnswer(choice) {
   if (!g || g.status !== 'question') return
   const path = `rooms/${state.code}/game/answers/q${g.qIndex}/${uid()}`
   if (g.answers?.['q' + g.qIndex]?.[uid()]) return
-  const ms = Math.max(0, Math.min(L.QUESTION_MS, state.db.now() - g.startedAt))
+  const ms = Math.max(0, Math.min(L.limitFor(g), state.db.now() - g.startedAt))
   state.pending = { q: `${g.round}:${g.qIndex}`, c: choice }
   sfx.lock()
   render()
@@ -196,9 +197,9 @@ function renderHome() {
     </section>
     <div class="card hero paper">
       <h1>Bible Quiz Arena ${sparkle('inline')}</h1>
-      <p class="ink-muted">Live Bible trivia with friends, from Genesis to Revelation. 1v1 duels, battle royale and tournaments.</p>
+      <p class="ink-muted">Live Bible trivia for the whole family, from Genesis to Revelation. Team games, 1v1 duels, battle royale and tournaments.</p>
       ${state.error ? `<p class="error">${esc(state.error)}</p>` : ''}
-      <label class="field">Your name
+      <label class="field">Your name <span class="ink-muted small">(or team name for Groups)</span>
         <input id="name" maxlength="20" autocomplete="nickname" placeholder="e.g. Sam" value="${esc(myName())}">
       </label>
       ${code ? `<button class="btn primary big" data-act="join-url">Join room ${esc(code)}</button>` : `
@@ -264,8 +265,11 @@ function renderLobby() {
     }
     if (want === 'host') {
       const start = document.getElementById('start')
-      start.disabled = online < 2
-      start.textContent = online < 2 ? 'Waiting for at least 2 players\u2026' : `Start ${MODES[state.settings.mode].name}`
+      const groups = state.settings.mode === 'groups'
+      const tooMany = groups && online > L.MAX_GROUPS
+      start.disabled = online < 2 || tooMany
+      start.textContent = online < 2 ? `Waiting for at least 2 ${groups ? 'teams' : 'players'}\u2026`
+        : tooMany ? `Groups is for up to ${L.MAX_GROUPS} teams (${online} phones here)` : `Start ${MODES[state.settings.mode].name}`
     }
   }
 }
@@ -298,7 +302,8 @@ function hostSettingsHtml() {
     ${s.mode === 'royale' ? `
       <label class="check"><input type="checkbox" id="elim" ${s.elimination ? 'checked' : ''}>
         Eliminations: a wrong answer knocks you out (unless everyone left gets it wrong)</label>` : ''}
-    ${s.mode === 'tournament' ? `<p class="muted small">${s.rounds} rounds. Every question has a 30-second timer.</p>` : '<p class="muted small">Every question has a 30-second timer.</p>'}
+    ${s.mode === 'groups' ? `<p class="muted small">Each team plays on one phone, named after the team. Every question has a 10-second timer.</p>`
+      : s.mode === 'tournament' ? `<p class="muted small">${s.rounds} rounds. Every question has a 30-second timer.</p>` : '<p class="muted small">Every question has a 30-second timer.</p>'}
     <button class="btn primary big" id="start" data-act="start">Start</button>`
 }
 
@@ -337,7 +342,8 @@ function opponentOf(g, id = uid()) {
 
 function renderCountdown(g, inGame) {
   let sub = ''
-  if (g.mode === 'royale') sub = `${Object.keys(g.roster).length} players, ${g.questions.length} questions${g.settings.elimination ? ', with eliminations' : ''}`
+  if (g.mode === 'groups') sub = `${Object.keys(g.roster).map(id => esc(nameOf(id))).join(' vs ')} \u00b7 ${g.questions.length} questions, 10 seconds each. Huddle up!`
+  else if (g.mode === 'royale') sub = `${Object.keys(g.roster).length} players, ${g.questions.length} questions${g.settings.elimination ? ', with eliminations' : ''}`
   else if (inGame) {
     const opp = opponentOf(g)
     sub = opp ? `You vs <b>${esc(nameOf(opp))}</b>` : 'You have a bye this round (it counts as a win). Play on for points!'
@@ -392,13 +398,13 @@ function renderQuestion(g, inGame) {
         <span class="tag cat">${q.t ? `<span class="testament">${esc(q.t)}</span> \u00b7 ` : ''}${esc(q.cat)}</span>
         ${g.status === 'question' ? `<span class="timer-text" data-timer-text="${g.endsAt}"></span>` : ''}
       </div>
-      ${g.status === 'question' ? `<div class="timer"><div class="timer-fill" data-timer="${g.endsAt}"></div></div>` : '<div class="timer"></div>'}
+      ${g.status === 'question' ? `<div class="timer"><div class="timer-fill" data-timer="${g.endsAt}" data-limit="${L.limitFor(g)}"></div></div>` : '<div class="timer"></div>'}
       <h2 class="question">${esc(q.text)}</h2>
       <div class="options">${options}</div>
       ${status}
       ${revealing ? fastestLine(g) : ''}
     </div>
-    ${g.mode === 'royale' ? royaleBoard(g, answers) : duelPanel(g, answers, inGame)}`
+    ${L.isBoardMode(g.mode) ? royaleBoard(g, answers) : duelPanel(g, answers, inGame)}`
 }
 
 function fastestLine(g) {
@@ -495,7 +501,7 @@ function renderRoundEnd(g) {
 }
 
 function renderFinished(g) {
-  if (g.mode === 'royale') {
+  if (L.isBoardMode(g.mode)) {
     const ranked = L.rankRoyale(Object.keys(g.roster), g.stats || {}, g.eliminated || {})
     return `${podium(ranked.map(r => r.id))}${trophyCase(g)}${royaleBoard({ ...g, status: 'finished' }, {})}`
   }
@@ -520,8 +526,8 @@ function tickTimers() {
   const now = state.db.now()
   for (const el of document.querySelectorAll('[data-timer]')) {
     const left = Math.max(0, +el.dataset.timer - now)
-    el.style.width = (left / L.QUESTION_MS) * 100 + '%'
-    el.classList.toggle('low', left < 10_000)
+    el.style.width = (left / (+el.dataset.limit || L.QUESTION_MS)) * 100 + '%'
+    el.classList.toggle('low', left < (+el.dataset.limit || L.QUESTION_MS) / 3)
   }
   for (const el of document.querySelectorAll('[data-timer-text]')) {
     const left = Math.ceil(Math.max(0, +el.dataset.timerText - now) / 1000)
@@ -549,7 +555,7 @@ const HYPE_WRONG = ['Oof!', 'Not quite\u2026', 'So close!', 'Nope!', 'Next one!'
 const pickLine = (list, seed) => list[[...String(seed)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % list.length]
 
 function rankingIds(g) {
-  return g.mode === 'royale'
+  return L.isBoardMode(g.mode)
     ? L.rankRoyale(Object.keys(g.roster || {}), g.stats || {}, g.eliminated || {}).map(r => r.id)
     : L.rankStandings(g.standings || {}).map(r => r.id)
 }
@@ -580,7 +586,7 @@ function effects() {
   }
   if (g.status === 'finished') {
     const ranking = rankingIds(g)
-    const awards = L.computeAwards(g.log || {}, ranking)
+    const awards = L.computeAwards(g.log || {}, ranking, L.limitFor(g))
     saveToCabinet(g, awards)
     if (first) return
     ranking[0] === me ? sfx.win() : sfx.lose()
@@ -634,7 +640,7 @@ const TROPHY_SVG = `<svg class="cup" viewBox="0 0 64 64" aria-hidden="true">
 </svg>`
 
 function trophyCase(g) {
-  const awards = L.computeAwards(g.log || {}, rankingIds(g))
+  const awards = L.computeAwards(g.log || {}, rankingIds(g), L.limitFor(g))
   if (!awards.length) return ''
   const animate = state.animatedGame !== g.gameId
   state.animatedGame = g.gameId
