@@ -53,10 +53,12 @@ export function freshCount(pool, used = []) {
 }
 
 /** Turn a bank entry into a public question (shuffled options) and the index of the right answer. */
-export function prepareQuestion([text, options, cat, testament], rng = Math.random) {
+export function prepareQuestion([text, options, cat, testament, level], rng = Math.random) {
   const order = shuffle(options.map((_, i) => i), rng)
   const question = { text, cat, options: order.map(i => options[i]) }
-  if (testament) question.t = testament // Firebase rejects undefined values, so only set it when present
+  // Firebase rejects undefined values, so only set these when present.
+  if (testament) question.t = testament
+  if (level) question.d = level
   return {
     question,
     key: order.indexOf(0),

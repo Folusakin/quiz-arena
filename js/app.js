@@ -4,7 +4,7 @@ import * as L from './logic.js'
 import { img, categoryArt, MODE_ART, avatar, sparkle, preloadArt } from './art.js'
 import { sfx, unlock as unlockAudio, isMuted, toggleMute } from './sfx.js'
 import * as confetti from './confetti.js'
-import { SCOPES } from './questions.js'
+import { SCOPES, LEVELS, poolFor } from './questions.js'
 
 const $app = document.getElementById('app')
 const MODES = {
@@ -22,7 +22,7 @@ const state = {
   engine: null,
   unsub: null,
   error: '',
-  settings: { mode: 'duel', count: 10, elimination: false, rounds: 5, scope: 'all' },
+  settings: { mode: 'duel', count: 10, elimination: false, rounds: 5, scope: 'all', level: 'mixed' },
   lobbyMounted: false,
 }
 
@@ -289,13 +289,19 @@ function hostSettingsHtml() {
     </div>
     <h3>Questions from</h3>
     <div class="scopes">
-      ${Object.entries(SCOPES).map(([k, sc]) => {
-        const fresh = L.freshCount(sc.pool, state.room?.game?.usedQ || [])
-        const note = fresh === sc.pool.length ? sc.blurb : fresh > 0 ? `${fresh} fresh questions left` : 'All played, starting over'
-        return `<label class="scope ${s.scope === k ? 'on' : ''}"><input type="radio" name="scope" value="${k}" ${s.scope === k ? 'checked' : ''}>
-          <b>${sc.name}</b><span class="muted small">${note}</span></label>`
-      }).join('')}
+      ${Object.entries(SCOPES).map(([k, sc]) => `<label class="scope ${s.scope === k ? 'on' : ''}"><input type="radio" name="scope" value="${k}" ${s.scope === k ? 'checked' : ''}>
+          <b>${sc.name}</b><span class="muted small">${sc.blurb}</span></label>`).join('')}
     </div>
+    <h3>Difficulty</h3>
+    <div class="scopes levels">
+      ${Object.entries(LEVELS).map(([k, lv]) => `<label class="scope lvl-${k} ${s.level === k ? 'on' : ''}"><input type="radio" name="level" value="${k}" ${s.level === k ? 'checked' : ''}>
+          <b>${lv.name}</b><span class="muted small">${lv.blurb}</span></label>`).join('')}
+    </div>
+    ${(() => {
+      const pool = poolFor(s.scope, s.level)
+      const fresh = L.freshCount(pool, state.room?.game?.usedQ || [])
+      return `<p class="muted small pool-note">${fresh === pool.length ? `${pool.length} questions in this set.` : fresh > 0 ? `${fresh} of ${pool.length} questions not played yet in this room.` : `All ${pool.length} played! Starting a fresh round of them.`}</p>`
+    })()}
     <label class="field inline">Questions ${s.mode === 'tournament' ? 'per round' : s.mode === 'duel' ? 'per match' : ''}
       <select id="count">${counts.map(c => `<option ${c === s.count ? 'selected' : ''}>${c}</option>`).join('')}</select>
     </label>
@@ -396,6 +402,7 @@ function renderQuestion(g, inGame) {
       <div class="q-banner">
         <img src="${img(art.src)}" style="object-position:${art.pos}" alt="">
         <span class="tag cat">${q.t ? `<span class="testament">${esc(q.t)}</span> \u00b7 ` : ''}${esc(q.cat)}</span>
+        ${q.d ? `<span class="tag level lvl-${esc(q.d)}">${esc(LEVELS[q.d]?.name || q.d)}</span>` : ''}
         ${g.status === 'question' ? `<span class="timer-text" data-timer-text="${g.endsAt}"></span>` : ''}
       </div>
       ${g.status === 'question' ? `<div class="timer"><div class="timer-fill" data-timer="${g.endsAt}" data-limit="${L.limitFor(g)}"></div></div>` : '<div class="timer"></div>'}
@@ -692,7 +699,7 @@ $app.addEventListener('click', async e => {
       state.error = ''
       try {
         const s = state.settings
-        await state.engine.startGame(s.mode, { count: s.count, elimination: s.mode === 'royale' && s.elimination, rounds: s.rounds, scope: s.scope })
+        await state.engine.startGame(s.mode, { count: s.count, elimination: s.mode === 'royale' && s.elimination, rounds: s.rounds, scope: s.scope, level: s.level })
       } catch (err) { setError(err.message) }
       return
     }
@@ -708,6 +715,7 @@ $app.addEventListener('change', e => {
   const s = state.settings
   if (e.target.name === 'mode') s.mode = e.target.value
   else if (e.target.name === 'scope') s.scope = e.target.value
+  else if (e.target.name === 'level') s.level = e.target.value
   else if (e.target.id === 'count') s.count = +e.target.value
   else if (e.target.id === 'elim') s.elimination = e.target.checked
   else return

@@ -3,7 +3,7 @@
 // If the host disconnects, another player can take over (the answer keys live under
 // secrets/<room>, which only the current host can read).
 
-import { QUESTIONS, SCOPES } from './questions.js'
+import { QUESTIONS, poolFor } from './questions.js'
 import * as L from './logic.js'
 
 export const COUNTDOWN_MS = 3_500
@@ -90,7 +90,7 @@ export class HostEngine {
   async startRound(round, g) {
     const ids = this.rosterIds(g)
     const count = g.settings.count
-    const pool = (SCOPES[g.settings.scope] || SCOPES.all).pool
+    const pool = poolFor(g.settings.scope, g.settings.level)
     const picks = L.drawQuestionIndices(pool, count, g.usedQ || [])
     const usedQ = L.nextUsed(pool, g.usedQ || [], picks)
     const questions = []

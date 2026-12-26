@@ -217,7 +217,9 @@ input:focus, select:focus { outline: 3px solid var(--gold); outline-offset: 1px;
 .scope:hover { border-color: var(--muted); }
 .scope.on { border-color: var(--gold); background: #4a163b; }
 .scope input { position: absolute; left: 10px; top: 12px; width: 18px; height: 18px; margin: 0; accent-color: var(--gold); }
-@media (max-width: 480px) { .scopes { grid-template-columns: 1fr; } }
+.levels { grid-template-columns: repeat(4, 1fr); }
+.pool-note { margin: -4px 0 10px; }
+@media (max-width: 480px) { .scopes { grid-template-columns: 1fr; } .levels { grid-template-columns: 1fr 1fr; } }
 .tag.cat .testament { opacity: .8; }
 .check { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; }
 .check input { flex: none; width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--gold); }

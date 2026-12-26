@@ -180,3 +180,19 @@ test('computeAwards: flawless replaces sharpshooter; small games skip the joke a
   assert.ok(ids.includes('flawless') && !ids.includes('sharpshooter'))
   assert.ok(!ids.includes('spoon') && !ids.includes('snail'))
 })
+
+test('the Bible bank has every difficulty in both testaments and pools filter correctly', async () => {
+  const { QUESTIONS, poolFor } = await import('../js/questions.js')
+  for (const scope of ['all', 'ot', 'nt']) for (const level of ['mixed', 'easy', 'medium', 'hard']) {
+    const pool = poolFor(scope, level)
+    assert.ok(pool.length >= 60, `${scope}/${level} has ${pool.length}`)
+    for (const i of pool) {
+      const [, opts, , t, d] = QUESTIONS[i]
+      assert.equal(new Set(opts).size, 4)
+      if (level !== 'mixed') assert.equal(d, level)
+      if (scope === 'ot') assert.equal(t, 'Old Testament')
+      if (scope === 'nt') assert.equal(t, 'New Testament')
+    }
+  }
+  assert.equal(poolFor('all', 'mixed').length, QUESTIONS.length)
+})
